@@ -132,6 +132,12 @@ def opportunity_fit(title: str, description: str | None = None) -> tuple[int, li
     if SUPPLIER_NAME_RE.search(title.strip()) and len(title.split()) <= 6:
         score -= 40
         why.append("-40 el título parece el nombre de un proveedor, no el objeto del proceso")
+    # Títulos que son solo un nombre propio (contratos con personas físicas) o genéricos
+    words = re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]+", title)
+    if not strong_title and 2 <= len(words) <= 5 and not detect_services(title)[0] and not any(
+            contains_term(title, t) for t in services_cfg().get("procurement_terms", [])):
+        score -= 30
+        why.append("-30 el título no describe el servicio (nombre propio o genérico)")
     neg = is_negative(text)
     if neg:
         score -= 50

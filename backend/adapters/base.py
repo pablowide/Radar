@@ -16,7 +16,7 @@ from typing import Any, ClassVar, Iterable
 from backend.config import get_settings
 from backend.db import session_scope
 from backend.models import JobRun, QuotaUsage, Source, utcnow
-from backend.services.http import FetchError, SourceBlocked, get_client
+from backend.services.http import FetchError, RobotsDisallowed, SourceBlocked, get_client
 
 log = logging.getLogger("wide_radar.adapters")
 
@@ -152,11 +152,27 @@ class SourceAdapter:
 
 
 def adapter_for(key: str) -> SourceAdapter | None:
-    cls = ADAPTERS.get(key)
+    """Instancia el adaptador de una fuente. Varias fuentes pueden compartir clase
+    (p.ej. todos los RSS usan `rss`); la configuración YAML de la fuente se pasa al constructor."""
+    load_all()
+    from backend.services.catalog import source_config
+    cfg = dict(source_config(key))
+    cfg.setdefault("key", key)
+    cls = ADAPTERS.get(cfg.get("adapter") or "") or ADAPTERS.get(key)
     if not cls:
         return None
-    from backend.services.catalog import source_config
-    return cls(source_config(key))
+    return cls(cfg)
+
+
+def load_all() -> None:
+    """Importa todos los módulos de adaptadores para que se registren."""
+    import importlib
+    import pkgutil
+    import backend.adapters as pkg
+    for sub in ("company", "procurement", "news", "contacts", "web"):
+        mod = importlib.import_module(f"backend.adapters.{sub}")
+        for m in pkgutil.iter_modules(mod.__path__):
+            importlib.import_module(f"backend.adapters.{sub}.{m.name}")
 
 
 def source_available(key: str) -> tuple[bool, str]:
@@ -234,6 +250,9 @@ def run_adapter(key: str, method: str, job_id: int | None = None, step: str | No
             if s:
                 s.status = PENDIENTE_CONFIG
         record_run(key, job_id, step, "omitido", detail=str(e), started=started)
+    except RobotsDisallowed as e:
+        pause_source(key, RESTRINGIDO, 7 * 86400, f"{e}. No se evade; solo consulta manual.")
+        record_run(key, job_id, step, "bloqueado", detail=str(e), started=started)
     except FetchError as e:
         record_run(key, job_id, step, "error", detail=str(e), started=started)
     except Exception as e:  # respuesta malformada, cambios de esquema, etc.
