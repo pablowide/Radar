@@ -11,7 +11,10 @@ if (Test-Path $PidFile) {
   if ($old -and (Get-Process -Id $old -ErrorAction SilentlyContinue)) { Write-Host "WIDE RADAR ya está corriendo (PID $old)."; exit 0 }
 }
 # Ollama es opcional: si está instalado y no corre, se inicia; si no, se usan reglas determinísticas.
-if ((Get-Command ollama -ErrorAction SilentlyContinue) -and -not (Get-Process ollama -ErrorAction SilentlyContinue)) {
+# Corriendo como SYSTEM (inicio automático del servidor) no se inicia Ollama: sus modelos están en el perfil del usuario.
+# Ollama arranca solo cuando el usuario inicia sesión; mientras tanto la app usa reglas.
+$isSystem = [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem
+if (-not $isSystem -and (Get-Command ollama -ErrorAction SilentlyContinue) -and -not (Get-Process ollama -ErrorAction SilentlyContinue)) {
   Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden
 }
 $env:PYTHONPATH = $Root

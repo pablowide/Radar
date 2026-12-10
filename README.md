@@ -9,7 +9,9 @@ Encuentra empresas y decisores, licitaciones, concursos de agencia y señales co
 
 ## Publicarla en internet (gratis)
 
-Guía paso a paso en [docs/DEPLOY_ORACLE.md](docs/DEPLOY_ORACLE.md): servidor Oracle Cloud *Always Free*, HTTPS automático y registro abierto solo para emails `@widecreative.ai` con confirmación por email.
+Dos guías, ambas con HTTPS y registro abierto solo para emails `@widecreative.ai` confirmados por email:
+- [docs/DEPLOY_CLOUDFLARE.md](docs/DEPLOY_CLOUDFLARE.md): desde una PC de Wide con Cloudflare Tunnel (sin servidor ni tarjeta).
+- [docs/DEPLOY_ORACLE.md](docs/DEPLOY_ORACLE.md): servidor Oracle Cloud *Always Free*.
 
 ## Instalación local (Windows)
 
