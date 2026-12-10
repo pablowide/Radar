@@ -86,3 +86,22 @@ def recompute_all(limit: int = 20000) -> int:
     for i in ids:
         recompute_company(i)
     return len(ids)
+
+
+def refit_opportunities() -> int:
+    """Recalcula la compatibilidad de todas las oportunidades con el diccionario de servicios vigente
+    (por ejemplo, después de editar config/industries/services.yaml). Los concursos privados conservan
+    su piso de 40 porque provienen de notas de pitch."""
+    from backend.models import Opportunity
+    from backend.services.classify import opportunity_fit
+    n = 0
+    with session_scope() as db:
+        for o in db.query(Opportunity).all():
+            fit, svc, why = opportunity_fit(o.title or "", o.description)
+            if o.kind == "concurso_privado":
+                fit = max(fit, 40)
+            o.fit_score, o.fit_explanation = fit, why
+            if svc:
+                o.services = svc
+            n += 1
+    return n

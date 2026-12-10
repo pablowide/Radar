@@ -24,7 +24,7 @@ sources:
     adapter: html_list
     engine: M03
     enabled: true
-    selector: "main li, main .field-content"
+    selector: "table td a"
     notes: "Lista cámaras/asociaciones del sector granario (CIARA-CEC, acopiadores, corredores). Se usan para descubrir fuentes."
   - key: ar_ciara
     name: CIARA-CEC (Cámara de la Industria Aceitera / Centro de Exportadores de Cereales)

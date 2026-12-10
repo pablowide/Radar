@@ -75,14 +75,15 @@ def detect_services(text: str) -> tuple[list[str], list[dict]]:
     """Devuelve servicios detectados y explicación (término, fuerza)."""
     cfg = services_cfg()["services"]
     found: dict[str, dict] = {}
+    text = norm_text(text)
     for key, s in cfg.items():
         for t in s.get("strong", []):
-            if contains_term(text, t):
+            if contains_term(text, t, normalized=True):
                 found[key] = {"service": key, "label": s["label"], "term": t, "strength": "fuerte"}
                 break
         if key not in found:
             for t in s.get("weak", []):
-                if contains_term(text, t):
+                if contains_term(text, t, normalized=True):
                     found[key] = {"service": key, "label": s["label"], "term": t, "strength": "debil"}
                     break
     return list(found), list(found.values())
@@ -98,6 +99,10 @@ def is_negative(text: str) -> str | None:
 SUPPLIER_NAME_RE = re.compile(r"\b(s\.?\s?a\.?\s?s|s\.?\s?a\.?|ltda|s\.?\s?r\.?\s?l)\.?\s*$", re.I)
 
 
+UNIT_RE = re.compile(r"(?:para|de|del)\s+(?:el|la|las|los)?\s*(?:departamento|unidad|direcci[oó]n|secretar[ií]a|gerencia|[aá]rea|"
+                     r"oficina|coordinaci[oó]n|subdirecci[oó]n)\s+(?:general\s+)?de\s+[^,;.()\[\]]{0,90}", re.I)
+
+
 def opportunity_fit(title: str, description: str | None = None) -> tuple[int, list[str], list[str]]:
     """Compatibilidad con Wide (0-100) con explicación. Reglas:
     - servicio fuerte en título: +45; en descripción: +30
@@ -107,9 +112,13 @@ def opportunity_fit(title: str, description: str | None = None) -> tuple[int, li
     - el "título" parece ser solo el nombre de un proveedor (ej. 'OWL PUBLICIDAD S.A.S'): -40
     - término negativo (insumos ajenos a agencia): -50
     """
+    # El nombre de la unidad que compra ("para el Departamento de Comunicación Social y Relaciones Públicas")
+    # no es el objeto del proceso: se quita antes de puntuar para no confundirlo con un servicio.
+    title = UNIT_RE.sub(" ", title or "")
     text = f"{title} {description or ''}"
     services, detail = detect_services(text)
     score, why = 0, []
+    weak_only_desc = bool(detail) and not any(d["strength"] == "fuerte" for d in detail) and not detect_services(title)[0]
     strong_title = [d for d in detail if d["strength"] == "fuerte" and contains_term(title, d["term"])]
     strong_any = [d for d in detail if d["strength"] == "fuerte"]
     if strong_title:
@@ -118,6 +127,9 @@ def opportunity_fit(title: str, description: str | None = None) -> tuple[int, li
     elif strong_any:
         score += 30
         why.append(f"+30 servicio de agencia en la descripción ('{strong_any[0]['term']}')")
+    elif detail and weak_only_desc:
+        score += 5
+        why.append(f"+5 término relacionado solo en la descripción ('{detail[0]['term']}')")
     elif detail:
         score += 15
         why.append(f"+15 término relacionado ('{detail[0]['term']}')")
@@ -138,6 +150,11 @@ def opportunity_fit(title: str, description: str | None = None) -> tuple[int, li
             contains_term(title, t) for t in services_cfg().get("procurement_terms", [])):
         score -= 30
         why.append("-30 el título no describe el servicio (nombre propio o genérico)")
+    # Contratos de una persona física (muy comunes en SECOP: "apoyo a la gestión", "servicios profesionales
+    # de un técnico"): relevantes como dato de mercado, no como oportunidad para una agencia.
+    if re.search(r"apoyo a la gesti[oó]n|servicio de un t[eé]cnico|servicios profesionales (?:de|para) (?:un|una) ", norm_text(title + " " + (description or ""))[:600].replace("ó", "o")):
+        score -= 25
+        why.append("-25 parece contratación de una persona física, no de una agencia")
     neg = is_negative(text)
     if neg:
         score -= 50

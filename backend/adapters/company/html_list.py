@@ -23,11 +23,15 @@ class HtmlList(SourceAdapter):
         soup = BeautifulSoup(html, "lxml")
         main = soup.find("main") or soup
         seen = set()
-        for li in main.find_all(["li", "p", "h3", "h4"]):
+        sel = self.cfg.get("selector")
+        elements = soup.select(sel) if sel else main.find_all(["li", "p", "h3", "h4"])
+        for li in elements:
             t = re.sub(r"\s+", " ", li.get_text(" ", strip=True)).strip(" -")
+            if t.startswith("@") or "derechos reservados" in t.lower():
+                continue
             if 6 < len(t) < 140 and ORG_RE.search(t) and t not in seen:
                 seen.add(t)
-                a = li.find("a", href=True)
+                a = li if li.name == "a" and li.get("href") else li.find("a", href=True)
                 yield Record(kind="org_mention", data={"name": t, "href": a["href"] if a else None,
                                                         "listed_by": self.cfg.get("name"), "industries": self.cfg.get("industries", []),
                                                         "countries": self.cfg.get("countries", [])},

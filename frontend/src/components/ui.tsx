@@ -53,7 +53,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function Badge({ value, label }: { value?: string | null; label?: string }) {
   if (!value) return <span className="text-zinc-600 text-xs">—</span>;
-  return <span className={`chip ${STATUS_COLORS[value] || "border-ink-600 text-zinc-300"}`}>{label || value.replace(/_/g, " ")}</span>;
+  return <span className={`chip whitespace-nowrap ${STATUS_COLORS[value] || "border-ink-600 text-zinc-300"}`}>{label || value.replace(/_/g, " ")}</span>;
 }
 
 export function Score({ v, max = 100 }: { v?: number | null; max?: number }) {

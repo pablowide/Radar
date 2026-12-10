@@ -5,12 +5,13 @@ from datetime import timedelta
 
 from backend.adapters.base import ADAPTERS, adapter_for, load_all, record_run
 from backend.db import session_scope
+from backend.services.catalog import resolve_countries
 from backend.engines import scoring
 from backend.engines.m01_query import SearchParams, build_plan
 from backend.engines.m03_m04_companies import (crawl_company_site, resolve_domains_wikidata, discover_sector_sources, find_companies_ar_rns,
                                                find_companies_wikidata, find_people_in_news, map_corporate, web_discovery)
 from backend.engines.m08_m10_radar import run_company_signals, run_gdelt_pitches, run_media, run_tenders
-from backend.models import Company, Person, RefreshSchedule, SearchJob, SearchQuery, Source, SourceAdapter as SA, utcnow
+from backend.models import Company, Person, RefreshSchedule, SearchJob, SearchQuery, Setting, Source, SourceAdapter as SA, utcnow
 from backend.scheduler.jobs import Ctx, enqueue, handler
 from backend.services.catalog import sources_cfg
 from backend.services.text import norm_text
@@ -57,17 +58,39 @@ def search_job(ctx: Ctx, payload: dict):
             r3 = ctx.step("m05_people_news", find_people_in_news, target_id, plan["entity"], country, ctx.job_id)
             ctx.note(decisores_encontrados=r3.get("personas", 0))
 
+    elif plan["mode"] == "oportunidades":
+        # Licitaciones de las fuentes que cubren los países pedidos + concursos privados en medios.
+        from backend.adapters.procurement.ocds import DEFAULT_PUBLICATIONS
+        by_country = {"CO": ["co_secop2"], "AR": ["ar_comprar"], "CL": ["cl_mercadopublico"], "MX": ["mx_comprasmx"]}
+        srcs = ["intl_worldbank"] + [s for c in countries for s in by_country.get(c, [])]
+        for src in dict.fromkeys(srcs):
+            r = ctx.step(f"m08:{src}", run_tenders, ctx.job_id, None, [src])
+            ctx.note(fuentes_consultadas=1, oportunidades_detectadas=sum(v.get("relevantes", 0) for v in (r or {}).values()))
+        for pid, (cc, _label) in DEFAULT_PUBLICATIONS.items():
+            if cc in countries and _ocds_due(pid):
+                r = ctx.step(f"m08:ocds:{pid}", _ocds_step, ctx.job_id, None, pid)
+                ctx.note(fuentes_consultadas=1, oportunidades_detectadas=sum(v.get("relevantes", 0) for v in (r or {}).values()))
+        r = ctx.step("m09_media", run_media, ctx.job_id, None)
+        ctx.note(fuentes_consultadas=len(r or {}), oportunidades_detectadas=sum(v.get("pitches", 0) for v in (r or {}).values()))
+        pend = []
+        if "MX" in countries:
+            pend.append("Compras MX: el portal federal exige captcha; solo consulta manual (se muestra el enlace)")
+        if "CL" in countries and not get_settings().mercadopublico_ticket:
+            pend.append("Mercado Público (Chile): falta ticket gratuito; se usan los datos OCDS de ChileCompra")
+        ctx.note(fuentes_pendientes=pend)
+
     r = ctx.step("m02_searxng", web_discovery, plan, ctx.job_id, 20 if deep else 8)
     ctx.note(consultas_ejecutadas=r.get("consultas", 0))
     if r.get("estado"):
         ctx.note(fuentes_pendientes=[f"SearXNG: {r['estado']}"])
 
-    if deep:
+    if deep and plan["mode"] in ("empresa", "industria"):
         # Sitios oficiales de las empresas con dominio (las de mayor potencial primero)
         with session_scope() as db:
             q = db.query(Company.id).filter(Company.domain.isnot(None), Company.review_status != "descartada")
             if plan["mode"] == "empresa":
-                q = q.filter(Company.name.ilike(f"%{plan['entity']}%"))
+                # Solo las entidades del grupo en los países pedidos (no unilever.de, unilever.nl...)
+                q = q.filter(Company.name.ilike(f"%{plan['entity']}%"), Company.country.in_(countries))
             if countries and plan["mode"] == "industria":
                 q = q.filter(Company.country.in_(countries), Company.industry == plan["industry_name"])
             ids = [i for (i,) in q.order_by(Company.commercial_potential.desc()).limit(15)]
@@ -96,6 +119,25 @@ DEFAULT_SCHEDULES = [
 ]
 
 
+OCDS_MIN_HOURS = 20  # los archivos anuales OCDS pesan cientos de MB y se publican a diario: 1 descarga por día alcanza
+
+
+def _ocds_due(pid: int) -> bool:
+    from datetime import datetime
+    with session_scope() as db:
+        s = db.get(Setting, f"ocds_last:{pid}")
+        return not s or utcnow() - datetime.fromisoformat(s.value["at"]) > timedelta(hours=OCDS_MIN_HOURS)
+
+
+def _ocds_step(job_id, since, pid):
+    r = run_tenders(job_id, since, ["ocds_registry"], [pid])
+    with session_scope() as db:
+        s = db.get(Setting, f"ocds_last:{pid}") or Setting(key=f"ocds_last:{pid}", value={})
+        s.value = {"at": utcnow().isoformat()}
+        db.merge(s)
+    return r
+
+
 @handler("refresh")
 def refresh_job(ctx: Ctx, payload: dict):
     load_all()
@@ -106,7 +148,17 @@ def refresh_job(ctx: Ctx, payload: dict):
     from datetime import datetime
     since = datetime.fromisoformat(wm["since"]) - timedelta(hours=6) if wm.get("since") else None
     if key == "licitaciones":
-        ctx.step("tenders", run_tenders, ctx.job_id, since)
+        # Un paso por fuente (y por publicación OCDS): si se corta, se retoma desde la siguiente.
+        from backend.adapters.procurement.ocds import DEFAULT_PUBLICATIONS
+        from backend.engines.m08_m10_radar import PROCUREMENT_SOURCES
+        enabled = set(resolve_countries(None))
+        for src in PROCUREMENT_SOURCES:
+            if src == "ocds_registry":
+                for pid, (cc, _label) in DEFAULT_PUBLICATIONS.items():
+                    if cc in enabled and _ocds_due(pid):
+                        ctx.step(f"tenders:ocds:{pid}", _ocds_step, ctx.job_id, since, pid)
+            else:
+                ctx.step(f"tenders:{src}", run_tenders, ctx.job_id, since, [src])
     elif key == "concursos_privados":
         ctx.step("media", run_media, ctx.job_id, since)
     elif key == "noticias":
@@ -135,6 +187,8 @@ def refresh_job(ctx: Ctx, payload: dict):
     elif key == "backup":
         from backend.services.backup import run_backup
         ctx.step("backup", run_backup)
+    if key == "licitaciones":
+        ctx.step("refit", scoring.refit_opportunities)
     ctx.step("scoring", lambda: scoring.recompute_all(20000))
     with session_scope() as db:
         sch = db.query(RefreshSchedule).filter_by(key=key).one()

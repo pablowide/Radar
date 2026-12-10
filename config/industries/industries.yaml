@@ -14,7 +14,7 @@ industries:
     wikidata: [Q396622, Q11451, Q540912]
   consumo_masivo:
     name: Consumo masivo (FMCG)
-    triggers: [consumo masivo, fmcg, cpg, cuidado personal, alimentos y bebidas, productos de limpieza, unilever, procter, nestle, nestlé]
+    triggers: [consumo masivo, fmcg, cpg, cuidado personal, alimentos y bebidas, productos de limpieza]
     es: [consumo masivo, productos de consumo, cuidado personal, cuidado del hogar, alimentos envasados, bebidas, higiene personal]
     en: [fast-moving consumer goods, consumer packaged goods, personal care, home care, food and beverage]
     subsectors: [cuidado personal, cuidado del hogar, alimentos, bebidas, helados, belleza]

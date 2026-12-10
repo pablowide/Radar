@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 import unicodedata
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -79,9 +80,16 @@ def truncate(s: str | None, n: int) -> str | None:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
-def contains_term(text: str, term: str) -> bool:
-    """Coincidencia de término completo, insensible a tildes y mayúsculas."""
+@lru_cache(maxsize=8192)
+def term_pattern(term: str) -> re.Pattern | None:
     t = norm_text(term)
-    if not t:
+    return re.compile(r"(?<!\w)" + re.escape(t) + r"(?!\w)") if t else None
+
+
+def contains_term(text: str, term: str, *, normalized: bool = False) -> bool:
+    """Coincidencia de término completo, insensible a tildes y mayúsculas.
+    Con normalized=True el texto ya viene pasado por norm_text (evita repetirlo en bucles)."""
+    rx = term_pattern(term)
+    if rx is None:
         return False
-    return re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", norm_text(text)) is not None
+    return rx.search(text if normalized else norm_text(text)) is not None

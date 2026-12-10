@@ -2,8 +2,8 @@
 # Brasil (BR) figura solo para poder EXCLUIRLO explícitamente en filtros.
 excluded: [BR]
 countries:
-  - {code: AR, name: Argentina, languages: [es], pilot: true, gdelt: AR, wikidata: Q414, aliases: [argentina, argentine, arg]}
-  - {code: MX, name: México, languages: [es], pilot: true, gdelt: MX, wikidata: Q96, aliases: [mexico, méxico, mexican, mex]}
+  - {code: AR, name: Argentina, languages: [es], pilot: true, gdelt: AR, wikidata: Q414, aliases: [argentina, argentine, arg, argentinos, argentinas, buenos aires, mendoza, tucumán, patagonia]}
+  - {code: MX, name: México, languages: [es], pilot: true, gdelt: MX, wikidata: Q96, aliases: [mexico, méxico, mexican, mex, mexicanos, mexicanas, cdmx, ciudad de méxico, monterrey, guadalajara, nuevo león, jalisco, bajío, querétaro, puebla, tlaxcala, yucatán, tijuana, quintana roo, cancún]}
   - {code: CO, name: Colombia, languages: [es], gdelt: CO, wikidata: Q739, aliases: [colombia, colombian]}
   - {code: CL, name: Chile, languages: [es], gdelt: CI, wikidata: Q298, aliases: [chile, chilean]}
   - {code: PE, name: Perú, languages: [es], gdelt: PE, wikidata: Q419, aliases: [peru, perú, peruvian]}

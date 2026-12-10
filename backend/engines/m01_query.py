@@ -6,9 +6,12 @@ ambos: la IA solo agrega términos, nunca reemplaza el diccionario.
 """
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, Field
 
 from backend.services import llm
+from backend.services.classify import detect_services
 from backend.services.catalog import country_by_code, industries_cfg, resolve_countries, roles_cfg
 from backend.services.text import contains_term, norm_text
 
@@ -54,6 +57,10 @@ def detect_countries_in_text(text: str) -> list[str]:
     return [c for c in detect_countries(text) if c != "BR"]
 
 
+OPP_INTENT_RE = re.compile(r"\b(licitacion|licitaciones|concurso|concursos|pitch|pitches|rfp|rfi|convocatoria|convocatorias|"
+                           r"tender|tenders|compras publicas|contratacion publica|agency review)\b")
+
+
 def strip_known(text: str, words: list[str]) -> str:
     t = " " + norm_text(text) + " "
     for w in sorted(words, key=len, reverse=True):
@@ -70,14 +77,16 @@ def build_plan(p: SearchParams) -> dict:
     ind = industries_cfg().get(industry or "", {})
     # Empresa / marca / grupo: lo explícito o lo que queda del texto al quitar país e industria
     entity = p.company or p.brand or p.group
-    if not entity and p.text and not industry:
+    opp_search = bool(p.text and OPP_INTENT_RE.search(norm_text(p.text))) and not entity
+    if not entity and p.text and not industry and not opp_search:
         country_words = []
         for c in countries:
             cc = country_by_code(c) or {}
             country_words += [cc.get("name", "")] + cc.get("aliases", [])
         rest = strip_known(p.text, country_words + ["en", "de", "la", "el"])
         entity = rest.strip() or None
-    mode = "empresa" if entity else ("industria" if industry else "libre")
+    mode = "oportunidades" if opp_search else "empresa" if entity else ("industria" if industry else "libre")
+    services = p.services or (detect_services(p.text or "")[0] if opp_search else [])
 
     es_terms = list(ind.get("es", []))
     en_terms = list(ind.get("en", []))
@@ -125,6 +134,11 @@ def build_plan(p: SearchParams) -> dict:
                 {"type": "licitaciones", "q": f'"{e}" "concurso de agencias" OR "agency review" {cname}'},
                 {"type": "senales", "q": f'"{e}" {cname} nombramiento OR lanzamiento OR rebranding'},
             ]
+        elif mode == "oportunidades":
+            queries += [
+                {"type": "licitaciones", "q": f'licitación publicidad OR comunicación OR "campaña institucional" {cname}'},
+                {"type": "licitaciones", "q": f'"concurso de agencias" OR "licitación de cuenta" OR "agency review" {cname}'},
+            ]
         elif industry:
             for t in es_terms[:6]:
                 queries.append({"type": "descubrimiento", "q": f'"{t}" {cname}'})
@@ -145,7 +159,8 @@ def build_plan(p: SearchParams) -> dict:
 
     return {
         "mode": mode,
-        "intent": ai.intencion if ai else ("investigar empresa/grupo" if mode == "empresa" else "descubrir empresas del rubro" if industry else "búsqueda libre"),
+        "intent": ai.intencion if ai else ("licitaciones, concursos y pitches" if mode == "oportunidades" else "investigar empresa/grupo" if mode == "empresa" else "descubrir empresas del rubro" if industry else "búsqueda libre"),
+        "services": services,
         "entity": entity,
         "industry": industry,
         "industry_name": ind.get("name"),

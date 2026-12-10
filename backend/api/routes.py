@@ -784,8 +784,8 @@ def put_setting(key: str, body: dict, db: Session = Depends(get_db), user=Depend
 
 @api.post("/scoring/recompute")
 def scoring_recompute():
-    from backend.engines.scoring import recompute_all
-    return {"empresas": recompute_all()}
+    from backend.engines.scoring import recompute_all, refit_opportunities
+    return {"oportunidades": refit_opportunities(), "empresas": recompute_all()}
 
 
 @api.post("/backup")

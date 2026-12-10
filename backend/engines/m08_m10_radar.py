@@ -5,6 +5,7 @@ fuentes caídas), clasificar con reglas transparentes y guardar con evidencia.
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 
 from backend.adapters.base import run_adapter
@@ -60,12 +61,19 @@ def save_opportunities(records, source_key: str, min_fit: int = 25) -> dict:
     return stats
 
 
-def run_tenders(job_id: int | None = None, since: datetime | None = None, sources: list[str] | None = None) -> dict:
+def run_tenders(job_id: int | None = None, since: datetime | None = None, sources: list[str] | None = None,
+                publications: list[int] | None = None) -> dict:
     out = {}
     for key in sources or PROCUREMENT_SOURCES:
         params = {}
-        if key in ("co_secop2", "intl_worldbank", "ocds_registry"):
-            params["since"] = since or utcnow() - timedelta(days=30 if key != "ocds_registry" else 20)
+        if key == "ocds_registry" and publications:
+            params["publications"] = publications
+        if key in ("co_secop2", "intl_worldbank"):
+            params["since"] = since or utcnow() - timedelta(days=30)
+        elif key == "ocds_registry":
+            # Las publicaciones del registro OCDS llegan con 1 a 3 meses de atraso: se mira una ventana
+            # fija de 120 días (sirve sobre todo como historial de compras y adjudicaciones; los duplicados se fusionan).
+            params["since"] = min(since, utcnow() - timedelta(days=120)) if since else utcnow() - timedelta(days=120)
         recs = run_adapter(key, "search", job_id=job_id, step=f"licitaciones:{key}", **params)
         out[key] = save_opportunities(recs, key)
     return out
@@ -76,6 +84,22 @@ def media_source_keys() -> list[str]:
     return [k for k, s in sources_cfg().items() if s.get("category") == "medio_especializado" and s.get("adapter")]
 
 
+AGENCY_SUBJECT_RE = re.compile(r"\b(agencia|agency|creative|publicis|ogilvy|mccann|ddb|bbdo|vml|havas|leo burnett|grey|"
+                               r"dentsu|tbwa|saatchi|fcb|wunderman|gut|david|lolalola|la comunidad|circus|isla|wieden)\b")
+NAME_STOPWORDS = {"el", "la", "los", "las", "de", "del", "y", "e", "en", "san", "santa", "nuevo", "nueva", "grupo",
+                  "compania", "comercial", "industrial", "argentina", "mexico", "servicios", "agro", "sur", "norte"}
+
+
+def _matchable(c: Company) -> bool:
+    """Evita que razones sociales genéricas del RNS ('El Regreso SA') se confundan con palabras de un titular."""
+    toks = [t for t in (c.normalized_name or "").split() if t not in NAME_STOPWORDS]
+    if not toks or len(c.normalized_name) < 4:
+        return False
+    if c.wikidata_id or c.domain or c.favorite:
+        return True
+    return len(toks) >= 2 and sum(len(t) for t in toks) >= 9
+
+
 def _match_company(db, text: str, country: str | None) -> Company | None:
     """Empresa de la base mencionada en el titular (coincidencia exacta de nombre normalizado)."""
     nt = " " + normalize_company_name(text) + " "
@@ -83,12 +107,15 @@ def _match_company(db, text: str, country: str | None) -> Company | None:
     if country:
         q = q.filter(Company.country == country)
     for c in q.filter(Company.commercial_potential >= 0).order_by(Company.commercial_potential.desc()).limit(3000):
-        if c.normalized_name and len(c.normalized_name) >= 4 and f" {c.normalized_name} " in nt:
+        if c.normalized_name and f" {c.normalized_name} " in nt and _matchable(c):
             return c
     return None
 
 
 STRONG_WITHOUT_COMPANY = {"cambio_agencia", "cambio_liderazgo", "rebranding"}
+# Con un mercado habilitado nombrado en el titular, estas señales se guardan aunque la marca todavía no esté
+# en la base (confianza baja, sin empresa vinculada). Las de tendencia general no.
+MARKET_SIGNALS_WITHOUT_COMPANY = {"lanzamiento", "expansion", "ecommerce", "fusion_adquisicion", "crecimiento_marketing"}
 
 
 def _has_marketing_role(text: str) -> bool:
@@ -111,6 +138,9 @@ def process_news(records, source_key: str, *, company_hint: str | None = None, c
                 stats["descartadas_brasil"] += 1
                 continue
             countries = [c for c in countries if c != "BR"]
+            # El país nombrado en el titular manda sobre los que aparecen en el resumen
+            tc = [c for c in detect_countries(d["title"]) if c != "BR"]
+            countries = tc + [c for c in countries if c not in tc]
             if source_key == "media_adweek" and not countries:
                 continue  # medio global: solo notas que mencionan mercados habilitados
             stype, hits = classify_signal(d["title"], d.get("summary"))
@@ -125,11 +155,20 @@ def process_news(records, source_key: str, *, company_hint: str | None = None, c
                 continue
             # Sin empresa identificada solo se conservan señales fuertes del negocio publicitario
             if not comp and not company_hint and not pitch and stype not in STRONG_WITHOUT_COMPANY:
-                continue
+                title_countries = [c for c in detect_countries(d["title"]) if c != "BR"]
+                if not (stype in MARKET_SIGNALS_WITHOUT_COMPANY and title_countries):
+                    continue
             if stype == "cambio_liderazgo" and not comp and not company_hint and not _has_marketing_role(text):
                 continue
+            if not comp and not company_hint:
+                # Sin empresa identificada: la nota debe nombrar un mercado habilitado y no tratarse
+                # de la vida interna de una agencia (premios, nombramientos en agencias).
+                if not countries:
+                    continue
+                if AGENCY_SUBJECT_RE.search(norm_text(d["title"])) and not pitch:
+                    continue
             services = SIGNAL_TO_SERVICES.get(stype, [])
-            conf = 35 + (15 if comp else 0) + (10 if len(hits) > 1 else 0) + (10 if d.get("published_at") and d["published_at"] > utcnow() - timedelta(days=30) else 0)
+            conf = (35 if comp or pitch or stype in STRONG_WITHOUT_COMPANY else 25) + (15 if comp else 0) + (10 if len(hits) > 1 else 0) + (10 if d.get("published_at") and d["published_at"] > utcnow() - timedelta(days=30) else 0)
             s, created = upsert_signal(db, {
                 "url": d["url"], "title": d["title"], "summary": d.get("summary"), "source_key": source_key,
                 "source_domain": d.get("source_domain"), "signal_type": stype, "published_at": d.get("published_at"),
