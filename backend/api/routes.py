@@ -17,9 +17,11 @@ from backend.engines.m01_query import SearchParams, build_plan
 from backend.models import (CRM_STATUSES, AuditLog, Brand, BusinessSignal, Company, CompanyRelationship, ContactChannel,
                             CrmActivity, CrmRecord, Evidence, ExclusionRequest, JobRun, LeadScore, Opportunity,
                             OpportunityDocument, Person, QuotaUsage, RefreshSchedule, SearchJob, SearchQuery, Setting,
-                            Source, utcnow)
+                            Source, User, utcnow)
+from backend.config import get_settings
 from backend.scheduler.jobs import enqueue
-from backend.security.auth import COOKIE, authenticate, create_user, current_user, has_users
+from backend.security import auth as authmod
+from backend.security.auth import COOKIE, authenticate, create_user, current_user, has_users, require_admin
 from backend.services import llm
 from backend.services.catalog import countries_cfg, industries_cfg, roles_cfg, services_cfg
 from backend.services.classify import OPP_STATUSES, SIGNAL_TYPES
@@ -52,12 +54,74 @@ class LoginIn(BaseModel):
 @public.get("/health")
 def health(db: Session = Depends(get_db)):
     db.execute(text("select 1"))
-    return {"ok": True, "time": utcnow().isoformat(), "ia_local": llm.status(), "setup_required": not has_users()}
+    return {"ok": True, "time": utcnow().isoformat(), "ia_local": llm.status(), "setup_required": not has_users() and not get_settings().public_mode}
+
+
+class RegisterIn(BaseModel):
+    email: str
+    password: str
+    full_name: str | None = None
+
+
+class TokenIn(BaseModel):
+    token: str
+    password: str | None = None
+
+
+class EmailIn(BaseModel):
+    email: str
+
+
+def _ip(request: Request) -> str:
+    return request.client.host if request.client else "?"
+
+
+@public.get("/auth/options")
+def auth_options():
+    s = get_settings()
+    return {"registration": s.registration_enabled, "domains": s.email_domains, "email_ready": s.smtp_ready,
+            "setup_required": not has_users() and not s.public_mode}
+
+
+@public.post("/auth/register")
+def register(body: RegisterIn, request: Request):
+    try:
+        state = authmod.register(body.email, body.password, body.full_name, _ip(request))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if state == "pendiente_aprobacion":
+        return {"ok": True, "message": "Cuenta creada. Un administrador tiene que aprobarla antes de que puedas entrar."}
+    return {"ok": True, "message": "Si el email es válido, te enviamos un enlace para confirmar la cuenta. Revisá tu bandeja (y spam)."}
+
+
+@public.post("/auth/verify")
+def verify(body: TokenIn):
+    if not authmod.verify_email(body.token):
+        raise HTTPException(400, "El enlace venció o no es válido. Registrate de nuevo para recibir otro.")
+    return {"ok": True}
+
+
+@public.post("/auth/forgot")
+def forgot(body: EmailIn, request: Request):
+    authmod.forgot_password(body.email, _ip(request))
+    return {"ok": True, "message": "Si la cuenta existe, te enviamos un enlace para restablecer la contraseña."}
+
+
+@public.post("/auth/reset")
+def reset(body: TokenIn):
+    try:
+        authmod.reset_password(body.token, body.password or "")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
 
 
 @public.post("/auth/setup")
 def setup(body: LoginIn):
-    """Crea el primer usuario. Solo funciona si no existe ninguno."""
+    """Crea el primer usuario. Solo funciona si no existe ninguno y la app NO está publicada en internet
+    (en el servidor el administrador se crea por consola: python -m backend.cli create-admin)."""
+    if get_settings().public_mode:
+        raise HTTPException(403, "En el servidor el administrador se crea por consola")
     if has_users():
         raise HTTPException(409, "Ya existe un usuario")
     try:
@@ -70,7 +134,9 @@ def setup(body: LoginIn):
 @public.post("/auth/login")
 def login(body: LoginIn, request: Request, response: Response):
     token = authenticate(body.username, body.password, request.client.host if request.client else "?")
-    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=request.url.scheme == "https", max_age=12 * 3600)
+    s = get_settings()
+    response.set_cookie(COOKIE, token, httponly=True, samesite="lax", secure=s.public_mode or request.url.scheme == "https",
+                        max_age=s.session_hours * 3600)
     return {"ok": True}
 
 
@@ -83,6 +149,40 @@ def logout(response: Response):
 @api.get("/me")
 def me(user=Depends(current_user)):
     return user
+
+
+# ----------------------------------------------------------------------------- usuarios (admin)
+class UserPatch(BaseModel):
+    active: bool | None = None
+    role: str | None = None
+
+
+@api.get("/users")
+def list_users(db: Session = Depends(get_db), admin=Depends(require_admin)):
+    return {"items": [{"id": u.id, "username": u.username, "email": u.email, "name": u.full_name, "role": u.role,
+                       "active": u.active, "email_verified": u.email_verified, "created_at": u.created_at,
+                       "last_login_at": u.last_login_at} for u in db.query(User).order_by(User.id)]}
+
+
+@api.patch("/users/{uid}")
+def patch_user(uid: int, body: UserPatch, db: Session = Depends(get_db), admin=Depends(require_admin)):
+    u = db.get(User, uid)
+    if not u:
+        raise HTTPException(404, "No encontrado")
+    if u.id == admin["id"] and (body.active is False or (body.role and body.role != "admin")):
+        raise HTTPException(400, "No podés desactivarte ni quitarte el rol de administrador")
+    before = {"active": u.active, "role": u.role}
+    if body.active is not None:
+        u.active = body.active
+        if body.active and u.email and not u.email_verified:
+            u.email_verified = True  # aprobación manual cuando no hay SMTP
+    if body.role in ("admin", "usuario"):
+        u.role = body.role
+    u.password_changed_at = utcnow()  # cierra sus sesiones abiertas para aplicar el cambio
+    db.add(AuditLog(user=admin["username"], action="usuario_actualizado", entity_type="user", entity_id=u.id,
+                    before=before, after={"active": u.active, "role": u.role}))
+    db.commit()
+    return {"ok": True}
 
 
 @api.get("/meta")
@@ -306,7 +406,7 @@ def company_patch(cid: int, body: CompanyPatch, db: Session = Depends(get_db), u
 
 
 @api.delete("/companies/{cid}")
-def company_delete(cid: int, db: Session = Depends(get_db), user=Depends(current_user)):
+def company_delete(cid: int, db: Session = Depends(get_db), user=Depends(require_admin)):
     c = db.get(Company, cid) or _404()
     audit(db, "eliminacion", "company", cid, {"name": c.name}, None, user=user["username"])
     db.query(Evidence).filter_by(entity_type="company", entity_id=cid).delete()
@@ -584,7 +684,7 @@ class SourcePatch(BaseModel):
 
 
 @api.patch("/sources/{key}")
-def source_patch(key: str, body: SourcePatch, db: Session = Depends(get_db), user=Depends(current_user)):
+def source_patch(key: str, body: SourcePatch, db: Session = Depends(get_db), user=Depends(require_admin)):
     s = db.query(Source).filter_by(key=key).first() or _404()
     before = {"enabled": s.enabled, "automation_permission": s.automation_permission}
     for k, v in body.model_dump(exclude_none=True).items():
@@ -627,7 +727,7 @@ class ScheduleIn(BaseModel):
 
 
 @api.post("/schedules")
-def schedule_update(body: ScheduleIn, db: Session = Depends(get_db), user=Depends(current_user)):
+def schedule_update(body: ScheduleIn, db: Session = Depends(get_db), user=Depends(require_admin)):
     s = db.query(RefreshSchedule).filter_by(key=body.key).first() or _404()
     if body.interval_hours:
         s.interval_hours = body.interval_hours
@@ -771,7 +871,7 @@ def get_settings_api(db: Session = Depends(get_db)):
 
 
 @api.put("/settings/{key}")
-def put_setting(key: str, body: dict, db: Session = Depends(get_db), user=Depends(current_user)):
+def put_setting(key: str, body: dict, db: Session = Depends(get_db), user=Depends(require_admin)):
     if key not in ("lead_weights", "icp"):
         raise HTTPException(400, "Clave no editable")
     if key == "lead_weights":
@@ -789,6 +889,6 @@ def scoring_recompute():
 
 
 @api.post("/backup")
-def backup_now():
+def backup_now(user=Depends(require_admin)):
     from backend.services.backup import run_backup
     return run_backup()

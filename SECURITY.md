@@ -9,6 +9,17 @@
 - Descargas con tope de tamaño. Archivos externos se tratan como datos no confiables.
 - El texto de páginas externas que va al modelo local se neutraliza contra instrucciones inyectadas, y la salida del modelo se valida con JSON Schema y se verifica contra el texto original.
 
+## Publicación en internet
+- `WR_PUBLIC_MODE=true`: HTTPS obligatorio (Caddy, certificados Let's Encrypt), HSTS, cookies `Secure`, `/auth/setup` desactivado
+  (el primer administrador se crea por consola).
+- Registro solo con emails de `WR_ALLOWED_EMAIL_DOMAINS` (por defecto widecreative.ai) y confirmación por enlace firmado (48 h).
+  Sin SMTP configurado, las cuentas nuevas esperan aprobación de un administrador.
+- Recuperación de contraseña con enlace de un solo uso (1 h). Cambiar la contraseña o desactivar a un usuario cierra sus sesiones.
+- Respuestas genéricas en registro y recuperación: no revelan qué emails tienen cuenta. Límite de intentos por IP.
+- Roles: *usuario* (consulta, búsquedas, CRM, exportación) y *admin* (usuarios, fuentes, pesos, programaciones, backups).
+- La app, Ollama y SearXNG solo escuchan en 127.0.0.1; lo único expuesto es Caddy en 80/443. Servicio con usuario sin privilegios
+  y sistema de archivos de solo lectura salvo datos, logs y backups.
+
 ## Datos personales
 - Solo datos profesionales publicados por la empresa o por medios. No se guardan celulares, emails personales ni datos sensibles.
 - Nunca se deducen ni se "arman" emails a partir de nombres. Un MX válido no se presenta como buzón confirmado.

@@ -7,7 +7,11 @@ Encuentra empresas y decisores, licitaciones, concursos de agencia y señales co
 - Sin APIs de Claude, OpenAI ni Gemini. IA local opcional con Ollama (Qwen3); sin Ollama funciona con reglas.
 - Corre en una PC con Windows 10/11, sin Docker. Datos en SQLite local.
 
-## Instalación (Windows)
+## Publicarla en internet (gratis)
+
+Guía paso a paso en [docs/DEPLOY_ORACLE.md](docs/DEPLOY_ORACLE.md): servidor Oracle Cloud *Always Free*, HTTPS automático y registro abierto solo para emails `@widecreative.ai` con confirmación por email.
+
+## Instalación local (Windows)
 
 ```powershell
 git clone https://github.com/pablowide/Radar.git

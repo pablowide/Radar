@@ -34,8 +34,49 @@ export default function SettingsPage() {
           <div className="max-h-48 overflow-y-auto text-xs text-zinc-400">{(ex.data || []).map((e: any) => <div key={e.id}>{e.kind}: {e.value} — {e.reason} ({fmtDate(e.created_at)})</div>)}</div>
         </div>
       </Section>
+      <UsersSection onMsg={setMsg} />
       <Section title="Backups locales"><div className="card p-4 text-sm text-zinc-400">Backup diario automático (14 diarios + 8 semanales) en la carpeta backups/. <button className="btn-ghost ml-3" onClick={backup}>Crear backup ahora</button></div></Section>
       <Section title="IA local"><div className="card p-4 text-sm text-zinc-400">{data?.ia_local?.detail}. Modelo configurado en .env (WR_OLLAMA_MODEL).</div></Section>
     </div>
+  );
+}
+
+
+function UsersSection({ onMsg }: { onMsg: (m: string) => void }) {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api("/me") });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api("/users"), enabled: me.data?.role === "admin" });
+  if (me.data?.role !== "admin") return null;
+  const patch = async (id: number, body: any) => {
+    try { await api(`/users/${id}`, { method: "PATCH", json: body }); users.refetch(); onMsg("Usuario actualizado."); } catch (e: any) { onMsg(e.message); }
+  };
+  return (
+    <Section title="Usuarios">
+      <div className="card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-zinc-500 uppercase"><tr className="border-b border-ink-800">
+            <th className="text-left p-3">Usuario</th><th className="text-left p-3">Rol</th><th className="text-left p-3">Estado</th>
+            <th className="text-left p-3">Último ingreso</th><th className="p-3"></th></tr></thead>
+          <tbody>
+            {(users.data?.items || []).map((u: any) => (
+              <tr key={u.id} className="border-b border-ink-900">
+                <td className="p-3"><div className="text-zinc-200">{u.name || u.email || u.username}</div><div className="text-xs text-zinc-500">{u.email || u.username}</div></td>
+                <td className="p-3">
+                  <select className="input py-1" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}>
+                    <option value="usuario">usuario</option><option value="admin">admin</option>
+                  </select>
+                </td>
+                <td className="p-3 text-xs">{!u.active ? <span className="text-amber-300">pendiente / inactivo</span> : u.email && !u.email_verified ? <span className="text-amber-300">email sin confirmar</span> : <span className="text-emerald-400">activo</span>}</td>
+                <td className="p-3 text-xs text-zinc-500">{u.last_login_at ? fmtDate(u.last_login_at) : "—"}</td>
+                <td className="p-3 text-right">
+                  {u.active ? <button className="btn-ghost" onClick={() => patch(u.id, { active: false })}>Desactivar</button>
+                    : <button className="btn-primary" onClick={() => patch(u.id, { active: true })}>Aprobar</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-zinc-500 mt-2">Cualquier persona con email del dominio de Wide puede registrarse y confirmar su cuenta por email. Los nuevos usuarios entran con rol "usuario"; solo los administradores ven esta sección.</p>
+    </Section>
   );
 }

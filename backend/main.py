@@ -74,7 +74,12 @@ def create_app() -> FastAPI:
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "no-referrer"
-        resp.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'"
+        resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                                                   "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        if get_settings().public_mode:
+            resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        if request.url.path.startswith("/api/"):
+            resp.headers["Cache-Control"] = "no-store"
         return resp
 
     dist = ROOT / "frontend" / "dist"
@@ -98,7 +103,8 @@ app = create_app()
 def main():
     import uvicorn
     s = get_settings()
-    uvicorn.run("backend.main:app", host=s.host, port=s.port, log_level="info")
+    uvicorn.run("backend.main:app", host=s.host, port=s.port, log_level="info",
+                proxy_headers=True, forwarded_allow_ips=s.forwarded_allow_ips)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,19 @@ class Settings(BaseSettings):
     admin_user: str = "admin"
     admin_password: str = ""  # solo para crear el primer usuario
 
+    # Publicación en internet (servidor). En modo local todo esto queda apagado.
+    public_mode: bool = False  # True detrás de HTTPS (Caddy): desactiva /auth/setup y fuerza cookies seguras
+    public_url: str = ""  # p. ej. https://radar.widecreative.ai (se usa en los enlaces de los emails)
+    forwarded_allow_ips: str = "127.0.0.1"  # proxy de confianza para tomar la IP real del cliente
+    registration_enabled: bool = True
+    allowed_email_domains: str = "widecreative.ai"  # separados por coma
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
+
     # Red y cortesía con las fuentes
     user_agent: str = "WideRadar/1.0 (+uso interno; investigacion comercial B2B; respeta robots.txt)"
     http_timeout: float = 30.0
@@ -50,6 +63,14 @@ class Settings(BaseSettings):
 
     # Planificador
     scheduler_enabled: bool = True
+
+    @property
+    def email_domains(self) -> list[str]:
+        return [d.strip().lower().lstrip("@") for d in self.allowed_email_domains.split(",") if d.strip()]
+
+    @property
+    def smtp_ready(self) -> bool:
+        return bool(self.smtp_host and (self.smtp_from or self.smtp_user))
 
     @property
     def db_url(self) -> str:

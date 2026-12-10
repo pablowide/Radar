@@ -54,6 +54,7 @@ function Shell() {
   const nav = useNavigate();
   const health = useQuery({ queryKey: ["health"], queryFn: () => api("/health"), refetchInterval: 60000 });
   const logout = async () => { await api("/auth/logout", { method: "POST" }); window.location.href = "/"; };
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api("/me") });
   return (
     <div className="flex h-full">
       <aside className="w-60 shrink-0 border-r border-ink-800 bg-ink-950 flex flex-col">
@@ -76,6 +77,7 @@ function Shell() {
             {health.data?.ia_local?.ok ? "IA local activa" : "Modo reglas (sin IA local)"}
           </div>
           <div>Costo operativo: <span className="text-accent">USD 0</span></div>
+          {me.data && <div className="truncate" title={me.data.email || me.data.username}>{me.data.name || me.data.email || me.data.username}</div>}
           <button className="flex items-center gap-1.5 hover:text-zinc-300" onClick={logout}><LogOut size={13} /> Salir</button>
         </div>
       </aside>
@@ -116,7 +118,8 @@ function App() {
     return () => window.removeEventListener("wr-unauth", h);
   }, []);
   if (auth === "checking") return null;
-  if (auth === "out") return <Login onLogin={() => { qc.clear(); setAuth("in"); }} />;
+  const authPath = /^\/(verificar|restablecer)/.test(window.location.pathname);
+  if (auth === "out" || authPath) return <Login onLogin={() => { qc.clear(); window.history.replaceState(null, "", "/"); setAuth("in"); }} />;
   return <Shell />;
 }
 
