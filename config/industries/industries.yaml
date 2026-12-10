@@ -9,9 +9,9 @@ industries:
     en: [grain exporters, grain trading, cereal companies, oilseed crushers, agribusiness, agricultural commodities trading]
     subsectors: [exportación, acopio, molienda, crushing, semillas, cooperativas, almacenamiento, logística de granos]
     exclude: [almacén, dietética, granos de café minorista, panadería, verdulería, receta, recetas, precio de la soja hoy]
-    priority_sources: [ar_bcr_entidades, ar_ciara, ar_cec, ar_magyp_exportadores, ar_rns]
+    priority_sources: [ar_bcr_entidades, ar_ciara, ar_magyp_exportadores, ar_rns]
     denue_scian: ["1111", "3112", "4311"]
-    wikidata: [Q11004, Q1135466, Q2995644]
+    wikidata: [Q396622, Q11451, Q540912]
   consumo_masivo:
     name: Consumo masivo (FMCG)
     triggers: [consumo masivo, fmcg, cpg, cuidado personal, alimentos y bebidas, productos de limpieza, unilever, procter, nestle, nestlé]
@@ -20,7 +20,7 @@ industries:
     subsectors: [cuidado personal, cuidado del hogar, alimentos, bebidas, helados, belleza]
     exclude: [supermercado de barrio, kiosco]
     denue_scian: ["3253", "3256", "311", "312"]
-    wikidata: [Q1366909, Q2096255]
+    wikidata: [Q540912, Q4899370]
   banca_fintech:
     name: Banca, seguros y fintech
     triggers: [banco, bancos, fintech, seguros, aseguradora, financiera]
@@ -28,7 +28,7 @@ industries:
     en: [banks, financial services, fintech, insurance companies]
     subsectors: [banca minorista, seguros, medios de pago, fintech]
     exclude: [cajero automático, sucursal]
-    wikidata: [Q22687, Q431289]
+    wikidata: [Q806718, Q837171, Q43183]
   retail_ecommerce:
     name: Retail y e-commerce
     triggers: [retail, ecommerce, e-commerce, supermercados, tiendas, marketplace]
@@ -52,7 +52,7 @@ industries:
     en: [telecommunications, mobile operators, internet service providers, technology companies, software]
     subsectors: [telefonía móvil, internet, software, data centers]
     exclude: [locutorio, reparación de celulares]
-    wikidata: [Q418, Q880371]
+    wikidata: [Q2401742, Q880371]
   energia_mineria:
     name: Energía, petróleo y minería
     triggers: [energía, energia, petróleo, petroleo, oil, gas, minería, mineria, renovables]
@@ -60,7 +60,7 @@ industries:
     en: [oil and gas, energy companies, mining, renewable energy, utilities]
     subsectors: [oil & gas, renovables, minería, utilities]
     exclude: [estación de servicio individual]
-    wikidata: [Q43229, Q44497]
+    wikidata: [Q862571, Q2151621, Q44497]
   salud_pharma:
     name: Salud y farmacéutica
     triggers: [farmacéutica, farmaceutica, pharma, laboratorios, salud, prepagas, clínicas]

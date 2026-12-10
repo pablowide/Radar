@@ -214,9 +214,12 @@ def map_corporate(entity: str, country: str | None, job_id: int | None) -> dict:
                              status="publicado", confidence=40)
                 stats["marcas"] += 1
             elif r["relation"] in ("subsidiaria", "matriz", "propietario"):
-                cc = next((c for c in r["countries"] if c != "BR"), None)
-                if cc and country_by_code(cc) is None:
-                    cc = None  # fuera de cobertura: se guarda como entidad global sin país habilitado
+                covered = [c for c in r["countries"] if c != "BR" and country_by_code(c) is not None]
+                if r["countries"] and not covered and r["relation"] == "subsidiaria":
+                    # Subsidiaria de otro mercado (p. ej. Unilever UK): fuera del alcance LATAM.
+                    stats["fuera_de_cobertura"] = stats.get("fuera_de_cobertura", 0) + 1
+                    continue
+                cc = covered[0] if covered else None
                 sc, _ = upsert_company(db, {"name": r["label"], "country": cc, "wikidata_id": r["qid"], "website": r.get("website"),
                                             "entity_type": "subsidiaria" if r["relation"] == "subsidiaria" else "grupo"},
                                        source_key="wikidata", source_url=f"https://www.wikidata.org/wiki/{r['qid']}", method="sparql",
@@ -342,4 +345,97 @@ def find_people_in_news(company_id: int, company_name: str, country: str | None,
                                                 source_key=s.source_key, source_url=s.url, method="regla",
                                                 published_at=s.published_at, excerpt=p["excerpt"], confidence=45)
                 stats["personas"] += int(created)
+    return stats
+
+
+# ----------------------------------------------------------------------------- M03: dominio oficial vía Wikidata
+def _core_name(name: str) -> str:
+    """Nombre sin forma societaria ni sufijos (S.A., SAIC, Sociedad Anónima Agrícola...)."""
+    n = normalize_company_name(name or "")
+    n = re.split(r"\bsociedad anonima\b|\bsociedad de responsabilidad\b|\bs\s?a\b|\bsaic\b|\bsrl\b|\bs\s?r\s?l\b|\bcoop\b", n)[0]
+    n = re.sub(r"\bhnos\b", "hermanos", n)
+    n = re.sub(r"\(.*?\)", "", n)
+    return re.sub(r"\s+", " ", n).strip()
+
+
+def _assign_domain(cid: int, qid: str, label: str, url: str, countries: list[str]) -> bool:
+    dom = canonical_domain(url)
+    if not dom or SOCIAL_OR_DIRECTORY.search(dom):
+        return False
+    with session_scope() as db:
+        comp = db.get(Company, cid)
+        if comp.domain:
+            return False
+        comp.domain, comp.website, comp.domain_status = dom, url, "publicado_wikidata"
+        comp.wikidata_id = comp.wikidata_id or qid
+        add_evidence(db, "company", cid, "website", url, source_url=f"https://www.wikidata.org/wiki/{qid}",
+                     source_key="wikidata", method="sparql",
+                     excerpt=f"{label} ({', '.join(countries)}) — sitio oficial P856: {url}", status="publicado", confidence=60)
+    return True
+
+
+def resolve_domains_wikidata(industry: str, country: str, job_id: int | None, limit: int = 40) -> dict:
+    """Las empresas del RNS no traen sitio web. Se cruza con Wikidata en dos pasos:
+    1) una sola consulta de empresas del rubro en el país con sitio oficial (P856), emparejadas
+       localmente por nombre casi exacto; 2) búsquedas puntuales para las restantes (hasta `limit`).
+    Solo se asigna el dominio si nombre y país coinciden y hay un único sitio. Si hay dudas, nada."""
+    from rapidfuzz import fuzz
+    stats = {"consultadas": 0, "dominios": 0, "ambiguas": 0}
+    ok, why = source_available("wikidata")
+    if not ok:
+        stats["estado"] = why
+        return stats
+    ind = industries_cfg().get(industry, {})
+    industry_name = ind.get("name", industry)
+    cname = norm_text((country_by_code(country) or {}).get("name") or "")
+    with session_scope() as db:
+        rows = (db.query(Company.id, Company.name)
+                .filter(Company.country == country, Company.industry == industry_name, Company.domain.is_(None),
+                        Company.review_status != "descartada").all())
+    by_core: dict[str, list[int]] = {}
+    for cid, name in rows:
+        by_core.setdefault(_core_name(name), []).append(cid)
+    wd = adapter_for("wikidata")
+    # Paso 1: cruce masivo
+    try:
+        listed = wd.companies_by_industry(ind.get("wikidata") or [], country, 400) if ind.get("wikidata") else []
+    except Exception as e:
+        listed, stats["estado"] = [], f"{type(e).__name__}: {e}"
+    done: set[int] = set()
+    for o in listed:
+        if not o.get("website"):
+            continue
+        core = _core_name(o.get("label") or "")
+        if len(core) < 4:
+            continue
+        hits = [k for k in by_core if fuzz.ratio(k, core) >= 94]
+        ids = [i for k in hits for i in by_core[k]]
+        if len(ids) != 1:
+            stats["ambiguas"] += 1 if ids else 0
+            continue
+        if _assign_domain(ids[0], o["qid"], o.get("label"), o["website"], [cname]):
+            stats["dominios"] += 1
+            done.add(ids[0])
+    # Paso 2: búsquedas puntuales para las de mayor potencial
+    for cid, name in rows[: limit * 3]:
+        if stats["consultadas"] >= limit:
+            break
+        if cid in done:
+            continue
+        target = _core_name(name)
+        if len(target) < 4:
+            continue
+        stats["consultadas"] += 1
+        try:
+            cands = wd.find_entity(target)
+        except Exception as e:  # cuota, red, respuesta malformada: se corta sin inventar nada
+            stats["estado"] = f"{type(e).__name__}: {e}"
+            break
+        good = [c for c in cands if fuzz.ratio(_core_name(c.get("label") or ""), target) >= 94
+                and any(norm_text(x) == cname for x in c["countries"]) and len(c["websites"]) == 1]
+        if len(good) != 1:
+            stats["ambiguas"] += 1 if len(good) > 1 else 0
+            continue
+        if _assign_domain(cid, good[0]["qid"], good[0].get("label"), good[0]["websites"][0], good[0]["countries"]):
+            stats["dominios"] += 1
     return stats

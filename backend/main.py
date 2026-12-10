@@ -49,8 +49,9 @@ async def lifespan(app: FastAPI):
     worker = Worker()
     worker.start()
     s = get_settings()
+    from backend.scheduler import scheduler
+    scheduler.ensure_schedules()  # las programaciones existen aunque el scheduler esté apagado
     if s.scheduler_enabled:
-        from backend.scheduler import scheduler
         scheduler.start()
     yield
     worker.stop()

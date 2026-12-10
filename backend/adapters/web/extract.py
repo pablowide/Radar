@@ -21,7 +21,7 @@ from backend.services.text import canonical_domain, truncate
 
 EMAIL_RE = re.compile(r"(?<![\w.+-])([A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,24})(?![\w-])")
 WA_RE = re.compile(r"https?://(?:wa\.me|api\.whatsapp\.com/send|web\.whatsapp\.com/send)[^\s\"'<>]*", re.I)
-LINKEDIN_RE = re.compile(r"https?://(?:[a-z]{2,3}\.)?linkedin\.com/(?:in|company)/[A-Za-z0-9_%\-]+/?", re.I)
+LINKEDIN_RE = re.compile(r"https?://(?:[a-z]{2,3}\.)?linkedin\.com/(?:in|company)/[A-Za-z0-9_%.\-]+/?", re.I)
 # Páginas corporativas relevantes para contactos y compras
 RELEVANT_PATH = re.compile(
     r"(contact|contacto|equipo|team|nosotros|about|quienes-somos|qui[eé]nes|prensa|press|news|sala-de-prensa|media|"

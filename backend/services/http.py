@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import logging
 import threading
 import time
@@ -80,7 +81,22 @@ _domain_next: dict[str, float] = {}
 _domain_interval: dict[str, float] = {}
 _robots: dict[str, tuple[float, urllib.robotparser.RobotFileParser | None]] = {}
 
-CAPTCHA_MARKERS = (b"g-recaptcha", b"hcaptcha", b"cf-challenge", b"captcha-delivery", b"/cdn-cgi/challenge-platform")
+CAPTCHA_MARKERS = (b"g-recaptcha", b"hcaptcha", b"cf-challenge", b"captcha-delivery")
+# Títulos típicos de páginas-desafío. El beacon /cdn-cgi/challenge-platform aparece en páginas
+# normales detrás de Cloudflare, así que NO alcanza por sí solo para declarar un bloqueo.
+CHALLENGE_TITLES = (b"just a moment", b"attention required", b"un momento", b"access denied", b"verify you are human")
+
+
+def looks_like_challenge(body: bytes) -> bool:
+    head = body[:200000].lower()
+    m = re.search(rb"<title[^>]*>(.*?)</title>", head, re.S)
+    title = m.group(1).strip() if m else b""
+    if any(t in title for t in CHALLENGE_TITLES):
+        return True
+    # Formularios CAPTCHA en páginas cortas sin contenido real.
+    # Un formulario de contacto con reCAPTCHA NO es un bloqueo (no se envían formularios); solo
+    # se considera desafío si la página casi no tiene otro contenido.
+    return len(body) < 8000 and any(mk in head for mk in CAPTCHA_MARKERS)
 
 
 def set_domain_interval(domain: str, seconds: float) -> None:
@@ -212,7 +228,7 @@ class PoliteClient:
                     ctype = r.headers.get("content-type", "")
                     if status >= 400:
                         raise FetchError(f"HTTP {status} en {host}", status)
-                    if "html" in ctype and any(m in body[:200000] for m in CAPTCHA_MARKERS) and len(body) < 60000:
+                    if "html" in ctype and looks_like_challenge(body):
                         raise SourceBlocked(f"CAPTCHA o desafío anti-bot en {host}", status, None)
                     digest = hashlib.sha256(body).hexdigest()
                     self._store_cache(full_url, r.headers.get("etag"), r.headers.get("last-modified"), body, ctype, digest, status)

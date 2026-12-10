@@ -68,7 +68,8 @@ def _role_alt() -> str:
     global ROLE_ALT
     if ROLE_ALT is None:
         pats = [p for a in roles_cfg().values() for r in a["roles"] for p in r["patterns"]]
-        ROLE_ALT = "(?:" + "|".join(pats) + r")(?:\s+(?:de|para|of|for)\s+[\wÁÉÍÓÚáéíóúñ&\- ]{2,40})?"
+        # Insensible a mayúsculas SOLO en el cargo: el nombre debe empezar con mayúscula.
+        ROLE_ALT = "(?i:(?:" + "|".join(pats) + r")(?:\s+(?:de|para|of|for)\s+[\wÁÉÍÓÚáéíóúñ&\- ]{2,40})?)"
     return ROLE_ALT
 
 
@@ -76,13 +77,13 @@ def extract_people_rules(text: str) -> list[dict]:
     role = _role_alt()
     patterns = [
         # "María Pérez, directora de Marketing de X"
-        re.compile(NAME + r"\s*[,–—-]\s*(" + role + ")", re.I),
+        re.compile(NAME + r"\s*[,–—-]\s*(" + role + ")"),
         # "la directora de Marketing, María Pérez"
         re.compile("(" + role + r")\s*[,:]?\s+" + NAME),
         # "designó a María Pérez como directora de Marketing"
-        re.compile(r"(?:design[oó]|nombr[oó]|incorpor[oó]|appointed|named|promovi[oó])\s+a?\s*" + NAME + r"\s+(?:como|as)\s+(?:su\s+|nueva\s+|nuevo\s+|new\s+)?(" + role + ")", re.I),
+        re.compile(r"(?i:design[oó]|nombr[oó]|incorpor[oó]|appointed|named|promovi[oó])\s+a?\s*" + NAME + r"\s+(?i:como|as)\s+(?i:su\s+|nueva\s+|nuevo\s+|new\s+)?(" + role + ")"),
         # "María Pérez asume como directora..."
-        re.compile(NAME + r"\s+(?:asume|asumi[oó]|fue designad[oa]|ser[aá]|es la nueva|es el nuevo|se suma como|se incorpora como|joins as|is the new)\s+(?:como\s+|la\s+|el\s+|nuevo\s+|nueva\s+)?(" + role + ")", re.I),
+        re.compile(NAME + r"\s+(?i:asume|asumi[oó]|fue designad[oa]|ser[aá]|es la nueva|es el nuevo|se suma como|se incorpora como|joins as|is the new)\s+(?i:como\s+|la\s+|el\s+|nuevo\s+|nueva\s+)?(" + role + ")"),
     ]
     out, seen = [], set()
     for i, rx in enumerate(patterns):

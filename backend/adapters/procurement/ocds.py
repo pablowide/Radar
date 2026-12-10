@@ -38,6 +38,7 @@ DEFAULT_PUBLICATIONS = {
     63: ("PY", "Paraguay: DNCP"),
     137: ("AR", "Argentina: Provincia de Mendoza"),
     144: ("CL", "Chile: ChileCompra API"),
+    149: ("MX", "México: Gobierno del Estado de Nuevo León"),
 }
 
 MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "oct": 10, "nov": 11, "dic": 12}

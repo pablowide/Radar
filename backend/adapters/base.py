@@ -245,10 +245,8 @@ def run_adapter(key: str, method: str, job_id: int | None = None, step: str | No
         pause_source(key, CUOTA_AGOTADA, 86400, str(e))
         record_run(key, job_id, step, "cuota", detail=str(e), started=started)
     except NotConfigured as e:
-        with session_scope() as db:
-            s = db.query(Source).filter_by(key=key).one_or_none()
-            if s:
-                s.status = PENDIENTE_CONFIG
+        # Se pausa 1 h para no repetir el intento en cada paso del mismo trabajo.
+        pause_source(key, PENDIENTE_CONFIG, 3600, str(e))
         record_run(key, job_id, step, "omitido", detail=str(e), started=started)
     except RobotsDisallowed as e:
         pause_source(key, RESTRINGIDO, 7 * 86400, f"{e}. No se evade; solo consulta manual.")

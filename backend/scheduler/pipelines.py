@@ -7,7 +7,7 @@ from backend.adapters.base import ADAPTERS, adapter_for, load_all, record_run
 from backend.db import session_scope
 from backend.engines import scoring
 from backend.engines.m01_query import SearchParams, build_plan
-from backend.engines.m03_m04_companies import (crawl_company_site, discover_sector_sources, find_companies_ar_rns,
+from backend.engines.m03_m04_companies import (crawl_company_site, resolve_domains_wikidata, discover_sector_sources, find_companies_ar_rns,
                                                find_companies_wikidata, find_people_in_news, map_corporate, web_discovery)
 from backend.engines.m08_m10_radar import run_company_signals, run_gdelt_pitches, run_media, run_tenders
 from backend.models import Company, Person, RefreshSchedule, SearchJob, SearchQuery, Source, SourceAdapter as SA, utcnow
@@ -39,6 +39,9 @@ def search_job(ctx: Ctx, payload: dict):
         ctx.note(fuentes_consultadas=r.get("fuentes_leidas", 0), fuentes_descubiertas=r.get("fuentes_nuevas", 0))
         r = ctx.step("m03_wikidata", find_companies_wikidata, ind, countries[:6], ctx.job_id)
         ctx.note(fuentes_consultadas=1, empresas_nuevas=r.get("nuevas", 0))
+        for cc in [c for c in countries if c in ("AR", "MX", "CO", "CL", "PE")][:3]:
+            r = ctx.step(f"m03_domains:{cc}", resolve_domains_wikidata, ind, cc, ctx.job_id, 40 if deep else 15)
+            ctx.note(dominios_resueltos=r.get("dominios", 0))
         if "MX" in countries:
             ctx.note(fuentes_pendientes=["DENUE (México): requiere token gratuito"] if not adapter_for("mx_denue").settings.inegi_denue_token else [])
     elif plan["mode"] == "empresa":
