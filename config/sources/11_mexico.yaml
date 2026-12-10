@@ -1,0 +1,61 @@
+sources:
+  - key: mx_denue
+    name: INEGI DENUE API
+    url: https://www.inegi.org.mx/app/api/denue/v1/consulta/
+    category: registro_empresas
+    countries: [MX]
+    access_type: api
+    license: "Términos de libre uso de la información del INEGI"
+    automation_permission: permitido
+    requires_api_key: true
+    requires_registration: true
+    free_limit: "Token gratuito; sin cuota publicada (uso razonable)"
+    adapter: mx_denue
+    engine: M03
+    enabled: true
+    notes: "Necesita WR_INEGI_DENUE_TOKEN (gratuito, se pide en inegi.org.mx/app/api/denue). Requiere habilitar www.inegi.org.mx."
+  - key: mx_comprasmx
+    name: Compras MX (datos abiertos)
+    url: https://comprasmx.buengobierno.gob.mx/datos-abiertos
+    category: compras_publicas
+    countries: [MX]
+    access_type: descarga
+    license: "Datos abiertos del Gobierno de México"
+    automation_permission: permitido
+    adapter: mx_comprasmx
+    engine: M08
+    enabled: true
+    notes: "Plataforma vigente desde 2025 que reemplaza a CompraNet. No confundir con datos históricos de CompraNet."
+  - key: mx_siem
+    name: SIEM (Sistema de Información Empresarial Mexicano)
+    url: https://siem.economia.gob.mx/
+    category: directorio
+    countries: [MX]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M03
+    enabled: false
+    status: pendiente_autorizacion
+  - key: mx_canacintra
+    name: CANACINTRA
+    url: https://canacintra.org.mx/
+    category: camara
+    countries: [MX]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M03
+    enabled: false
+    status: pendiente_autorizacion
+  - key: mx_dof
+    name: Diario Oficial de la Federación
+    url: https://www.dof.gob.mx/
+    category: compras_publicas
+    countries: [MX]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M08
+    enabled: false
+    status: pendiente_integracion

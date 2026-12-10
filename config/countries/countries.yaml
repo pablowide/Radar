@@ -1,0 +1,24 @@
+# Cobertura: Latinoamérica sin Brasil (+ Puerto Rico como mercado adicional).
+# Brasil (BR) figura solo para poder EXCLUIRLO explícitamente en filtros.
+excluded: [BR]
+countries:
+  - {code: AR, name: Argentina, languages: [es], pilot: true, gdelt: AR, wikidata: Q414, aliases: [argentina, argentine, arg]}
+  - {code: MX, name: México, languages: [es], pilot: true, gdelt: MX, wikidata: Q96, aliases: [mexico, méxico, mexican, mex]}
+  - {code: CO, name: Colombia, languages: [es], gdelt: CO, wikidata: Q739, aliases: [colombia, colombian]}
+  - {code: CL, name: Chile, languages: [es], gdelt: CI, wikidata: Q298, aliases: [chile, chilean]}
+  - {code: PE, name: Perú, languages: [es], gdelt: PE, wikidata: Q419, aliases: [peru, perú, peruvian]}
+  - {code: UY, name: Uruguay, languages: [es], gdelt: UY, wikidata: Q77, aliases: [uruguay]}
+  - {code: PY, name: Paraguay, languages: [es], gdelt: PA, wikidata: Q733, aliases: [paraguay]}
+  - {code: BO, name: Bolivia, languages: [es], gdelt: BL, wikidata: Q750, aliases: [bolivia]}
+  - {code: EC, name: Ecuador, languages: [es], gdelt: EC, wikidata: Q736, aliases: [ecuador]}
+  - {code: VE, name: Venezuela, languages: [es], gdelt: VE, wikidata: Q717, aliases: [venezuela]}
+  - {code: CR, name: Costa Rica, languages: [es], gdelt: CS, wikidata: Q800, aliases: [costa rica]}
+  - {code: PA, name: Panamá, languages: [es], gdelt: PM, wikidata: Q804, aliases: [panama, panamá]}
+  - {code: GT, name: Guatemala, languages: [es], gdelt: GT, wikidata: Q774, aliases: [guatemala]}
+  - {code: HN, name: Honduras, languages: [es], gdelt: HO, wikidata: Q783, aliases: [honduras]}
+  - {code: SV, name: El Salvador, languages: [es], gdelt: ES, wikidata: Q792, aliases: [el salvador, salvador]}
+  - {code: NI, name: Nicaragua, languages: [es], gdelt: NU, wikidata: Q811, aliases: [nicaragua]}
+  - {code: DO, name: República Dominicana, languages: [es], gdelt: DR, wikidata: Q786, aliases: [republica dominicana, república dominicana, dominican republic]}
+  - {code: CU, name: Cuba, languages: [es], gdelt: CU, wikidata: Q241, aliases: [cuba]}
+  - {code: HT, name: Haití, languages: [fr, es], gdelt: HA, wikidata: Q790, aliases: [haiti, haití, haïti]}
+  - {code: PR, name: Puerto Rico, languages: [es, en], gdelt: RQ, wikidata: Q1183, aliases: [puerto rico], additional_market: true}

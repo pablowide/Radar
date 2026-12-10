@@ -1,0 +1,47 @@
+# Portales de compras públicas. "candidata" = descubierta pero no integrada ni verificada.
+sources:
+  - key: co_secop2
+    name: Colombia - SECOP II Procesos de Contratación (Socrata)
+    url: https://www.datos.gov.co/resource/p6dx-8zbt.json
+    category: compras_publicas
+    countries: [CO]
+    access_type: api
+    license: "Datos abiertos Colombia (uso libre)"
+    automation_permission: permitido
+    free_limit: "API Socrata sin token: límite por IP (uso moderado); token de app gratuito opcional"
+    adapter: co_secop2
+    engine: M08
+    enabled: true
+  - key: ocds_registry
+    name: Open Contracting Data Registry
+    url: https://data.open-contracting.org/es/search/
+    category: compras_publicas
+    countries: [ALL]
+    access_type: descarga
+    license: "Según cada publicador (mayormente CC-BY / datos abiertos)"
+    automation_permission: permitido
+    adapter: ocds_registry
+    engine: M08
+    enabled: true
+    notes: "Se usa para descubrir y medir la frescura de cada publicación OCDS. Muchas son históricas: no implican licitaciones abiertas."
+  - {key: cl_mercadopublico, name: Chile - Mercado Público API, url: https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json, category: compras_publicas, countries: [CL], access_type: api, license: "Términos ChileCompra", automation_permission: permitido, requires_api_key: true, requires_registration: true, free_limit: "Ticket gratuito; 10.000 solicitudes/día", adapter: cl_mercadopublico, engine: M08, enabled: true, notes: "Requiere WR_MERCADOPUBLICO_TICKET (gratuito, con RUT/ClaveÚnica). Sin ticket queda pendiente de configuración."}
+  - {key: py_dncp, name: Paraguay - DNCP API v3, url: https://www.contrataciones.gov.py/datos/api/v3/doc, category: compras_publicas, countries: [PY], access_type: api, license: "Datos abiertos DNCP", automation_permission: permitido, requires_registration: true, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: uy_arce, name: Uruguay - ARCE (OCDS), url: https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos-abiertos, category: compras_publicas, countries: [UY], access_type: descarga, automation_permission: permitido, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: ec_sercop, name: Ecuador - SERCOP datos abiertos, url: https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/datos-abiertos, category: compras_publicas, countries: [EC], access_type: api, automation_permission: permitido, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: pe_seace, name: Perú - SEACE / Contrataciones Abiertas OECE, url: https://contratacionesabiertas.osce.gob.pe/, category: compras_publicas, countries: [PE], access_type: descarga, automation_permission: permitido, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: bo_sicoes, name: Bolivia - SICOES, url: https://www.sicoes.gob.bo/, category: compras_publicas, countries: [BO], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: pa_panamacompra, name: Panamá - PanamaCompra, url: https://www.panamacompra.gob.pa/, category: compras_publicas, countries: [PA], access_type: api, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: gt_guatecompras, name: Guatemala - GUATECOMPRAS, url: https://www.guatecompras.gt/, category: compras_publicas, countries: [GT], access_type: descarga, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: cr_sicop, name: Costa Rica - SICOP, url: https://www.sicop.go.cr/, category: compras_publicas, countries: [CR], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: hn_honducompras, name: Honduras - HonduCompras / ONCAE, url: https://honducompras.gob.hn/, category: compras_publicas, countries: [HN], access_type: descarga, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: sv_comprasal, name: El Salvador - COMPRASAL, url: https://www.comprasal.gob.sv/, category: compras_publicas, countries: [SV], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: ni_nicaraguacompra, name: Nicaragua - NicaraguaCompra, url: https://www.nicaraguacompra.gob.ni/, category: compras_publicas, countries: [NI], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: do_dgcp, name: República Dominicana - DGCP, url: https://www.dgcp.gob.do/, category: compras_publicas, countries: [DO], access_type: descarga, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: pr_asg, name: Puerto Rico - ASG / Registro Único de Subastas, url: https://www.asg.pr.gov/, category: compras_publicas, countries: [PR], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: ve_snc, name: Venezuela - Servicio Nacional de Contrataciones, url: http://www.snc.gob.ve/, category: compras_publicas, countries: [VE], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: ht_cnmp, name: Haití - CNMP, url: https://www.cnmp.gouv.ht/, category: compras_publicas, countries: [HT], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}
+  - {key: cu_oficial, name: Cuba - fuentes oficiales, url: https://www.gacetaoficial.gob.cu/, category: compras_publicas, countries: [CU], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: solo_consulta_manual}
+  # Organismos internacionales
+  - {key: intl_worldbank, name: Banco Mundial - Procurement Notices API, url: https://search.worldbank.org/api/v2/procnotices, category: compras_internacionales, countries: [ALL], access_type: api, license: "World Bank Terms of Use for Datasets (CC-BY 4.0)", automation_permission: permitido, adapter: worldbank, engine: M08, enabled: true}
+  - {key: intl_ungm, name: UNGM - Naciones Unidas, url: https://www.ungm.org/Public/Notice, category: compras_internacionales, countries: [ALL], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_autorizacion, notes: "La API de UNGM requiere registro; evaluar términos antes de activar."}
+  - {key: intl_bid, name: BID - Adquisiciones de proyectos, url: https://www.iadb.org/es/como-trabajar-con-el-bid/adquisiciones-de-proyectos, category: compras_internacionales, countries: [ALL], access_type: html, automation_permission: no_verificado, adapter: null, engine: M08, enabled: false, status: pendiente_integracion}

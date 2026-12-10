@@ -1,0 +1,30 @@
+# Servicios de Wide y diccionario de oportunidades (licitaciones, concursos, RFP).
+# strong: indican claramente un servicio de agencia. weak: requieren contexto.
+# negative: descartan falsos positivos (p.ej. "publicidad" como nombre del proveedor, o insumos).
+services:
+  publicidad: {label: Publicidad, strong: [agencia de publicidad, agencia publicitaria, servicios de publicidad, campaña publicitaria, campaña institucional, advertising services, advertising agency, pauta publicitaria, difusión publicitaria], weak: [publicidad, advertising]}
+  creatividad: {label: Creatividad, strong: [agencia creativa, estrategia creativa, creative agency, conceptualización creativa, desarrollo creativo], weak: [creatividad, creativo]}
+  medios: {label: Medios, strong: [compra de medios, planificación de medios, central de medios, agencia de medios, media buying, media planning, media agency, pauta en medios], weak: [pauta, medios de comunicación]}
+  marketing_digital: {label: Marketing digital, strong: [marketing digital, digital marketing services, performance marketing, posicionamiento web, seo y sem, google ads, publicidad digital], weak: [mercadotecnia, marketing]}
+  redes_sociales: {label: Redes sociales, strong: [community management, manejo de redes sociales, gestión de redes sociales, social media management, administración de redes sociales], weak: [redes sociales, social media]}
+  influencers: {label: Influencer marketing, strong: [influencer marketing, marketing de influencers, campaña con influenciadores], weak: [influencers, influenciadores]}
+  contenidos: {label: Producción de contenidos, strong: [producción de contenidos, content production, generación de contenidos, contenidos digitales], weak: [contenidos]}
+  branding: {label: Branding, strong: [branding, identidad visual, identidad corporativa, manual de marca, diseño de marca, rebranding], weak: [diseño gráfico, imagen institucional]}
+  audiovisual: {label: Producción audiovisual, strong: [producción audiovisual, spot publicitario, producción de video, video institucional, comercial de televisión], weak: [audiovisual, filmación]}
+  comunicacion: {label: Comunicación estratégica, strong: [comunicación estratégica, estrategia de comunicación, plan de comunicación, relaciones públicas, comunicación institucional], weak: [comunicación]}
+  martech_ia: {label: Martech e IA, strong: [martech, inteligencia artificial, crm de marketing, automatización de marketing, desarrollo de plataformas digitales, innovación digital], weak: [plataforma digital, transformación digital]}
+  ecommerce: {label: Performance y e-commerce, strong: [tienda en línea, tienda online, comercio electrónico, e-commerce], weak: [ecommerce]}
+procurement_terms: [licitación, licitacion, concurso, convocatoria, solicitud de propuestas, solicitud de cotización, invitación a cotizar, request for proposal, rfp, expression of interest, expresión de interés, términos de referencia, pliego]
+pitch_terms: ["concurso de agencias", "pitch publicitario", "pitch de agencias", "agency review", "revisión de agencia", "busca agencia", "licitación de cuenta", "nueva agencia", "cambio de agencia", "gana la cuenta", "ganó la cuenta", "media agency pitch", "creative agency review", "selecciona agencia", "eligió agencia", "designa agencia"]
+negative:
+  # Insumos o servicios que contienen palabras clave pero no son trabajo de agencia
+  - impresión de folletos sin diseño
+  - suministro de papel
+  - vallas de seguridad
+  - señalización vial
+  - mercancías peligrosas
+  - uniformes
+  - combustible
+  - repuestos
+  - material de oficina
+  - mantenimiento de vehículos

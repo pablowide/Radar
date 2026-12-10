@@ -1,0 +1,91 @@
+# Catálogo de fuentes. Cada entrada se sincroniza a la tabla `sources` al iniciar.
+# status inicial: el healthcheck real lo actualiza. Nunca marcar "operativo" a mano.
+# automation_permission: permitido | condicionado | no_verificado | prohibido
+sources:
+  - key: wikidata
+    name: Wikidata (SPARQL + API)
+    url: https://query.wikidata.org/sparql
+    category: grafo_abierto
+    countries: [ALL]
+    access_type: api
+    license: CC0 1.0 (datos)
+    automation_permission: permitido
+    free_limit: "Consultas acotadas; timeout 60 s; respetar User-Agent policy de Wikimedia"
+    adapter: wikidata
+    engine: M04
+    enabled: true
+    notes: "Grupos, subsidiarias (P355), matriz (P749), propietario (P127), sitio oficial (P856), industria (P452), marcas."
+  - key: gdelt_doc
+    name: GDELT DOC 2.0 API
+    url: https://api.gdeltproject.org/api/v2/doc/doc
+    category: noticias
+    countries: [ALL]
+    access_type: api
+    license: "Uso libre con atribución (GDELT Project)"
+    automation_permission: permitido
+    free_limit: "1 consulta cada 5 segundos (impuesto por el servidor)"
+    adapter: gdelt
+    engine: M10
+    enabled: true
+  - key: searxng_local
+    name: SearXNG autohospedado
+    url: http://localhost:8080/search
+    category: buscador
+    countries: [ALL]
+    access_type: api
+    license: AGPL-3.0 (software; se ejecuta aparte, sin modificar)
+    automation_permission: condicionado
+    free_limit: "Depende de cada motor habilitado; ver docs/SEARXNG.md"
+    adapter: searxng
+    engine: M02
+    enabled: true
+    notes: "Solo motores cuyo uso automatizado esté permitido (ver docs/SEARXNG.md). Si un motor devuelve 403/429/CAPTCHA se pausa."
+  - key: web_extractor
+    name: Extractor web (páginas corporativas)
+    url: "(dinámico)"
+    category: web_corporativa
+    countries: [ALL]
+    access_type: html
+    license: "Según cada sitio; se respeta robots.txt"
+    automation_permission: condicionado
+    adapter: web_extractor
+    engine: M02
+    enabled: true
+    notes: "HTTPX + Trafilatura + JSON-LD. Límite de páginas por dominio, sin rastreo recursivo."
+  - key: hunter
+    name: Hunter.io (opcional, plan gratuito)
+    url: https://api.hunter.io/v2/
+    category: contactos
+    countries: [ALL]
+    access_type: api
+    license: Términos de Hunter.io
+    automation_permission: permitido
+    requires_api_key: true
+    requires_registration: true
+    free_limit: "Plan Free: 25 búsquedas + 50 verificaciones/mes (verificar vigente); tope interno configurable"
+    adapter: hunter
+    engine: M06
+    enabled: true
+  - key: dns_validator
+    name: Validación DNS/MX local (dnspython)
+    url: "(DNS)"
+    category: validacion
+    countries: [ALL]
+    access_type: api
+    license: ISC
+    automation_permission: permitido
+    adapter: null
+    engine: M07
+    enabled: true
+    status: operativo
+  - key: ollama_local
+    name: Ollama (IA local)
+    url: http://localhost:11434/api/chat
+    category: ia_local
+    countries: [ALL]
+    access_type: api
+    license: "MIT (Ollama); modelo Qwen3 Apache-2.0"
+    automation_permission: permitido
+    adapter: null
+    engine: M01
+    enabled: true

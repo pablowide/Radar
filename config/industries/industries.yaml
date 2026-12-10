@@ -1,0 +1,71 @@
+# Diccionario de industrias con expansión multilingüe.
+# es/en/fr: términos de búsqueda. subsectors: subrubros. exclude: falsos positivos frecuentes.
+# denue_scian: prefijos SCIAN (México). wikidata: QIDs de industria (P452).
+industries:
+  granos:
+    name: Granos y agroindustria
+    triggers: [granos, cereales, cerealera, cerealeras, oleaginosas, grain, grains, soja, trigo, maiz, maíz, acopio]
+    es: [exportadores de granos, cerealeras, acopiadores de granos, oleaginosas, aceiteras, agroindustria, comercialización de granos, comercialización de commodities agrícolas, procesadores agrícolas, cooperativas agrícolas, molinos harineros, plantas de almacenamiento de granos, crushing de soja]
+    en: [grain exporters, grain trading, cereal companies, oilseed crushers, agribusiness, agricultural commodities trading]
+    subsectors: [exportación, acopio, molienda, crushing, semillas, cooperativas, almacenamiento, logística de granos]
+    exclude: [almacén, dietética, granos de café minorista, panadería, verdulería, receta, recetas, precio de la soja hoy]
+    priority_sources: [ar_bcr_entidades, ar_ciara, ar_cec, ar_magyp_exportadores, ar_rns]
+    denue_scian: ["1111", "3112", "4311"]
+    wikidata: [Q11004, Q1135466, Q2995644]
+  consumo_masivo:
+    name: Consumo masivo (FMCG)
+    triggers: [consumo masivo, fmcg, cpg, cuidado personal, alimentos y bebidas, productos de limpieza, unilever, procter, nestle, nestlé]
+    es: [consumo masivo, productos de consumo, cuidado personal, cuidado del hogar, alimentos envasados, bebidas, higiene personal]
+    en: [fast-moving consumer goods, consumer packaged goods, personal care, home care, food and beverage]
+    subsectors: [cuidado personal, cuidado del hogar, alimentos, bebidas, helados, belleza]
+    exclude: [supermercado de barrio, kiosco]
+    denue_scian: ["3253", "3256", "311", "312"]
+    wikidata: [Q1366909, Q2096255]
+  banca_fintech:
+    name: Banca, seguros y fintech
+    triggers: [banco, bancos, fintech, seguros, aseguradora, financiera]
+    es: [bancos, entidades financieras, fintech, aseguradoras, billeteras virtuales]
+    en: [banks, financial services, fintech, insurance companies]
+    subsectors: [banca minorista, seguros, medios de pago, fintech]
+    exclude: [cajero automático, sucursal]
+    wikidata: [Q22687, Q431289]
+  retail_ecommerce:
+    name: Retail y e-commerce
+    triggers: [retail, ecommerce, e-commerce, supermercados, tiendas, marketplace]
+    es: [cadenas de retail, supermercados, tiendas departamentales, comercio electrónico, marketplaces]
+    en: [retail chains, supermarkets, department stores, e-commerce, online retail]
+    subsectors: [supermercados, moda, electro, farmacias, marketplaces]
+    exclude: [local, almacén de barrio]
+    wikidata: [Q126793, Q484847]
+  automotriz:
+    name: Automotriz
+    triggers: [automotriz, automotores, autos, concesionarias, automotive]
+    es: [automotrices, terminales automotrices, concesionarias oficiales, autopartistas]
+    en: [automotive, car manufacturers, auto parts]
+    subsectors: [terminales, concesionarias, autopartes, motos]
+    exclude: [taller mecánico, lavadero]
+    wikidata: [Q190117]
+  telecomunicaciones:
+    name: Telecomunicaciones y tecnología
+    triggers: [telecomunicaciones, telco, telecom, internet, tecnología, software]
+    es: [telecomunicaciones, operadores móviles, proveedores de internet, empresas de tecnología, software]
+    en: [telecommunications, mobile operators, internet service providers, technology companies, software]
+    subsectors: [telefonía móvil, internet, software, data centers]
+    exclude: [locutorio, reparación de celulares]
+    wikidata: [Q418, Q880371]
+  energia_mineria:
+    name: Energía, petróleo y minería
+    triggers: [energía, energia, petróleo, petroleo, oil, gas, minería, mineria, renovables]
+    es: [petroleras, empresas de energía, minería, energías renovables, distribuidoras eléctricas]
+    en: [oil and gas, energy companies, mining, renewable energy, utilities]
+    subsectors: [oil & gas, renovables, minería, utilities]
+    exclude: [estación de servicio individual]
+    wikidata: [Q43229, Q44497]
+  salud_pharma:
+    name: Salud y farmacéutica
+    triggers: [farmacéutica, farmaceutica, pharma, laboratorios, salud, prepagas, clínicas]
+    es: [laboratorios farmacéuticos, industria farmacéutica, prepagas, clínicas, empresas de salud]
+    en: [pharmaceutical companies, healthcare, life sciences]
+    subsectors: [laboratorios, prepagas, clínicas, dispositivos médicos]
+    exclude: [farmacia de barrio, consultorio]
+    wikidata: [Q507443]

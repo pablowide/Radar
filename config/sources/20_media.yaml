@@ -1,0 +1,54 @@
+# Medios especializados (M09 Private Pitch y M10 Business Signals).
+# Solo se guarda título, URL, fecha, bajada/resumen y metadatos. No se almacenan artículos completos.
+sources:
+  - {key: media_merca20, name: Merca2.0, url: https://www.merca20.com/feed/, category: medio_especializado, countries: [MX], access_type: rss, license: "Feed RSS público; robots permite", automation_permission: permitido, adapter: rss, engine: M09, enabled: true, feed_url: "https://www.merca20.com/feed/"}
+  - {key: media_produ, name: PRODU, url: https://www.produ.com/feed, category: medio_especializado, countries: [ALL], access_type: rss, license: "Feed RSS público; robots permite", automation_permission: permitido, adapter: rss, engine: M09, enabled: true, feed_url: "https://www.produ.com/feed"}
+  - {key: media_roastbrief, name: Roastbrief, url: https://roastbrief.com.mx/feed/, category: medio_especializado, countries: [MX], access_type: rss, license: "Feed RSS público; robots permite", automation_permission: permitido, adapter: rss, engine: M09, enabled: true, feed_url: "https://roastbrief.com.mx/feed/"}
+  - {key: media_insiderlatam, name: Insider Latam, url: https://insiderlatam.com/feed/, category: medio_especializado, countries: [ALL], access_type: rss, license: "Feed RSS público; robots permite", automation_permission: permitido, adapter: rss, engine: M09, enabled: true, feed_url: "https://insiderlatam.com/feed/"}
+  - {key: media_adweek, name: Adweek, url: https://www.adweek.com/feed/, category: medio_especializado, countries: [ALL], access_type: rss, license: "Feed RSS público; robots permite", automation_permission: permitido, adapter: rss, engine: M09, enabled: true, feed_url: "https://www.adweek.com/feed/", notes: "Medio global: solo se retienen notas que mencionan países habilitados."}
+  - key: media_adlatina
+    name: Adlatina
+    url: https://www.adlatina.com/
+    category: medio_especializado
+    countries: [AR, ALL]
+    access_type: sitemap
+    license: "Sitemap público; robots permite secciones editoriales"
+    automation_permission: permitido
+    adapter: sitemap_news
+    engine: M09
+    enabled: true
+    sitemap_url: https://www.adlatina.com/sitemap.xml
+    include_pattern: "adlatina\\.com/(nuevas-cuentas|publicidad|marketing|medios|agencias|negocios|digital)/"
+    max_articles_per_run: 25
+    notes: "Sin RSS. La sección /nuevas-cuentas/ reporta cambios de agencia."
+  - key: media_latinspots
+    name: LatinSpots
+    url: https://www.latinspots.com/noticias
+    category: medio_especializado
+    countries: [ALL]
+    access_type: html
+    license: "Listado público; robots permite /noticia/"
+    automation_permission: permitido
+    adapter: sitemap_news
+    engine: M09
+    enabled: true
+    listing_urls: ["https://www.latinspots.com/noticias?page=1", "https://www.latinspots.com/noticias?page=2"]
+    include_pattern: "latinspots\\.com/noticia/"
+    max_articles_per_run: 20
+  - key: media_revistapym
+    name: Revista P&M
+    url: https://www.revistapym.com.co/
+    category: medio_especializado
+    countries: [CO]
+    access_type: sitemap
+    automation_permission: condicionado
+    adapter: sitemap_news
+    engine: M09
+    enabled: true
+    listing_urls: ["https://www.revistapym.com.co/"]
+    include_pattern: "revistapym\\.com\\.co/articulos/"
+    max_articles_per_run: 20
+    notes: "robots.txt responde 403 a clientes automatizados: el cliente lo interpreta como 'no permitido' y la fuente queda restringida."
+  - {key: media_mercadonegro, name: Mercado Negro (Perú), url: https://www.mercadonegro.pe/feed/, category: medio_especializado, countries: [PE], access_type: rss, automation_permission: no_verificado, adapter: rss, engine: M09, enabled: true, feed_url: "https://www.mercadonegro.pe/feed/", notes: "Responde 403 a clientes automatizados (comprobado 2026-12-10). No se evade."}
+  - {key: media_marketers, name: Marketers by Adlatina, url: https://www.marketersbyadlatina.com/, category: medio_especializado, countries: [ALL], access_type: html, automation_permission: prohibido, adapter: null, engine: M09, enabled: false, status: acceso_restringido, notes: "robots.txt prohíbe el acceso automatizado (Disallow: /). Solo consulta manual."}
+  - {key: media_campaign, name: Campaign, url: https://www.campaignlive.com/, category: medio_especializado, countries: [ALL], access_type: html, automation_permission: no_verificado, adapter: null, engine: M09, enabled: false, status: acceso_restringido, notes: "Responde 403 (comprobado 2026-12-10). Contenido con paywall."}

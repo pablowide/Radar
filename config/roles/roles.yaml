@@ -1,0 +1,37 @@
+# Diccionario de cargos. level: decisor | influenciador | administrativo
+# weight: aporte a "capacidad de decisión" (0-20 en el Lead Score)
+areas:
+  marketing:
+    label: Marketing
+    roles:
+      - {canonical: CMO, level: decisor, weight: 20, patterns: ["chief marketing officer", "\\bcmo\\b", "vp of marketing", "vicepresidente de marketing", "vp marketing"]}
+      - {canonical: Director de Marketing, level: decisor, weight: 19, patterns: ["director(a)? de marketing", "marketing director", "director(a)? de mercadotecnia", "head of marketing", "director(a)? de mercadeo", "regional marketing director", "directeur marketing"]}
+      - {canonical: Gerente de Marketing, level: decisor, weight: 16, patterns: ["gerente de marketing", "marketing manager", "gerente de mercadotecnia", "gerente de mercadeo", "marketing lead", "jefe de marketing"]}
+      - {canonical: Brand Director, level: decisor, weight: 15, patterns: ["brand director", "director(a)? de marca", "brand lead"]}
+      - {canonical: Brand Manager, level: influenciador, weight: 11, patterns: ["brand manager", "gerente de marca", "jefe de marca", "product manager de marca"]}
+  compras:
+    label: Compras / Procurement
+    roles:
+      - {canonical: Director de Compras, level: decisor, weight: 18, patterns: ["director(a)? de compras", "procurement director", "chief procurement officer", "\\bcpo\\b", "head of procurement", "director(a)? de abastecimiento"]}
+      - {canonical: Marketing Procurement, level: decisor, weight: 18, patterns: ["marketing procurement", "marketing sourcing", "category manager marketing", "compras de marketing", "comprador de servicios de marketing", "indirect procurement"]}
+      - {canonical: Gerente de Compras, level: influenciador, weight: 13, patterns: ["gerente de compras", "procurement manager", "strategic sourcing manager", "sourcing manager", "jefe de compras"]}
+      - {canonical: Responsable de Contrataciones, level: administrativo, weight: 7, patterns: ["responsable de contrataciones", "analista de compras", "comprador\\b", "buyer\\b"]}
+  comunicacion:
+    label: Comunicación / Contenidos / Medios
+    roles:
+      - {canonical: Director de Comunicación, level: decisor, weight: 16, patterns: ["director(a)? de comunicaci[oó]n", "corporate communications director", "head of communications", "director(a)? de asuntos corporativos", "brand communications director", "public relations director", "director(a)? de relaciones p[uú]blicas"]}
+      - {canonical: Media Director, level: decisor, weight: 15, patterns: ["media director", "director(a)? de medios", "head of media"]}
+      - {canonical: Head of Content, level: influenciador, weight: 12, patterns: ["head of content", "content director", "director(a)? de contenidos"]}
+      - {canonical: Social Media Lead, level: influenciador, weight: 10, patterns: ["social media director", "social media lead", "social media manager", "gerente de redes sociales"]}
+      - {canonical: Influencer Marketing Manager, level: influenciador, weight: 10, patterns: ["influencer marketing"]}
+  digital:
+    label: Digital / E-commerce / Innovación
+    roles:
+      - {canonical: Chief Digital Officer, level: decisor, weight: 18, patterns: ["chief digital officer", "\\bcdo\\b", "head of digital", "digital marketing director", "director(a)? digital", "director(a)? de marketing digital"]}
+      - {canonical: Head of E-commerce, level: decisor, weight: 15, patterns: ["head of e-?commerce", "director(a)? de e-?commerce", "gerente de e-?commerce", "ecommerce manager"]}
+      - {canonical: Director de Innovación, level: influenciador, weight: 13, patterns: ["director(a)? de innovaci[oó]n", "head of innovation", "chief innovation officer"]}
+  direccion:
+    label: Dirección
+    roles:
+      - {canonical: CEO, level: decisor, weight: 17, patterns: ["\\bceo\\b", "chief executive officer", "presidente ejecutivo", "director(a)? general", "general manager", "country manager", "gerente general", "managing director", "directeur g[eé]n[eé]ral"]}
+      - {canonical: Director Comercial, level: decisor, weight: 14, patterns: ["director(a)? comercial", "chief commercial officer", "\\bcco\\b", "gerente comercial", "sales director", "director(a)? de ventas"]}

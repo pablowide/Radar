@@ -1,0 +1,109 @@
+sources:
+  - key: ar_rns
+    name: Registro Nacional de Sociedades (datos.jus.gob.ar)
+    url: https://datos.jus.gob.ar/dataset/registro-nacional-de-sociedades
+    category: registro_empresas
+    countries: [AR]
+    access_type: descarga
+    license: "Creative Commons Attribution 4.0 (Datos Argentina)"
+    automation_permission: permitido
+    free_limit: "Descarga masiva; ~118 MB comprimido; se actualiza bimestralmente"
+    adapter: ar_rns
+    engine: M03
+    enabled: true
+    notes: "CUIT, razón social, tipo societario, domicilio y actividades (CLAE AFIP). Un registro histórico NO prueba actividad actual."
+  - key: ar_bcr_entidades
+    name: Bolsa de Comercio de Rosario - Entidades participantes
+    url: https://www.bcr.com.ar/es/sobre-bcr/relaciones-institucionales/entidades-participantes
+    category: camara
+    countries: [AR]
+    industries: [granos]
+    access_type: html
+    license: "Contenido público; robots.txt permite la ruta"
+    automation_permission: condicionado
+    adapter: html_list
+    engine: M03
+    enabled: true
+    selector: "main li, main .field-content"
+    notes: "Lista cámaras/asociaciones del sector granario (CIARA-CEC, acopiadores, corredores). Se usan para descubrir fuentes."
+  - key: ar_ciara
+    name: CIARA-CEC (Cámara de la Industria Aceitera / Centro de Exportadores de Cereales)
+    url: https://www.ciaracec.com.ar/
+    category: camara
+    countries: [AR]
+    industries: [granos]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M03
+    enabled: false
+    status: pendiente_autorizacion
+    notes: "Lista de socios. Requiere habilitar el host y revisar condiciones de uso."
+  - key: ar_magyp_exportadores
+    name: MAGyP - Guía de exportadores agropecuarios
+    url: https://www.magyp.gob.ar/new/0-0/programas/dma/guia_de_exportadores/guia-exportadores.php
+    category: directorio_exportadores
+    countries: [AR]
+    industries: [granos]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M03
+    enabled: false
+    status: fuente_caida
+    notes: "La URL indicada en la especificación devuelve 404 (comprobado 2026-12-10). Buscar la nueva ubicación."
+  - key: ar_comprar
+    name: COMPR.AR (compras públicas nacionales)
+    url: https://comprar.gob.ar/
+    category: compras_publicas
+    countries: [AR]
+    access_type: html
+    license: "Datos públicos"
+    automation_permission: condicionado
+    adapter: ar_comprar
+    engine: M08
+    enabled: true
+  - key: ar_datos_compras
+    name: datos.gob.ar - Sistema de contrataciones electrónicas (COMPR.AR)
+    url: https://datos.gob.ar/dataset/modernizacion-sistema-contrataciones-electronicas-argentina
+    category: compras_publicas
+    countries: [AR]
+    access_type: descarga
+    license: "CC-BY 4.0"
+    automation_permission: permitido
+    adapter: ar_datos_compras
+    engine: M08
+    enabled: true
+  - key: ar_boletin_oficial
+    name: Boletín Oficial - Tercera sección (convocatorias)
+    url: https://www.boletinoficial.gob.ar/seccion/tercera
+    category: compras_publicas
+    countries: [AR]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M08
+    enabled: false
+    status: pendiente_integracion
+  - key: ar_bac
+    name: Buenos Aires Compras (CABA)
+    url: https://www.buenosairescompras.gob.ar/
+    category: compras_publicas
+    countries: [AR]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M08
+    enabled: false
+    status: pendiente_integracion
+  - key: ar_uia
+    name: Unión Industrial Argentina
+    url: https://www.uia.org.ar/
+    category: camara
+    countries: [AR]
+    access_type: html
+    automation_permission: no_verificado
+    adapter: null
+    engine: M03
+    enabled: false
+    status: pendiente_autorizacion
